@@ -1,49 +1,145 @@
 # HandBridge — Hardware
 
-ESP32-based glove firmware: reads 3 flex sensors + an IMU, streams readings over BLE.
+Guante comunicador basado en **ESP32-C3 Super Mini**. Combina la flexión de 3 dedos (índice, medio, pulgar) con la orientación de la mano (IMU) para elegir una palabra, y la reproduce por un altavoz con voz pregrabada. No usa pantalla: el guante funciona de forma autónoma. Además anuncia por BLE (`HandBridge`) cada palabra y orientación para que la [web](../web/README.md) las diga en voz alta; ver [protocolo](../docs/gesture-protocol.md).
 
-## Bill of materials (draft)
+> Estado: prototipo v1.0.0 en protoboard. Firmware actual en [src/main.cpp](src/main.cpp).
 
-| Part | Qty | Notes |
+## Cómo funciona
+
+Cada palabra se elige con **orientación de la mano × dedo flexionado** (4 × 3 = 12 palabras):
+
+| Orientación | Índice | Medio | Pulgar |
+|---|---|---|---|
+| Arriba | Sí | Calor | Hola |
+| Plana | Vale | Medialab | Gracias |
+| Abajo | No | Frío | Adiós |
+| Lateral | Beber | Baño | Comer |
+
+1. **Orientación** — el MPU6050 se lee cada 50 ms. Se filtra el acelerómetro con una media móvil exponencial (`ALPHA_FILTRO_IMU = 0.2`) y se calculan dos ángulos:
+   - `anguloVertical = atan2(ay, ax)`: 0° = mano plana, positivo = arriba, negativo = abajo.
+   - `anguloLateral = atan2(az, ax)`: se vuelve muy negativo al girar la mano de canto.
+2. **Clasificación** (por prioridad):
+   - Lateral si `anguloLateral < -35°`
+   - Arriba si `anguloVertical >= 10°`
+   - Abajo si `anguloVertical <= -10°`
+   - Plana en el resto de casos
+3. **Estabilización** — una orientación solo se acepta (y se imprime por Serial) si se mantiene estable 1000 ms (1800 ms para Plana, para que el paso rápido Arriba↔Abajo no la dispare).
+4. **Dedos** — se leen los 3 ADC. Un dedo se considera flexionado con lectura `>= 4000` (de 0–4095). Si se mantiene 1000 ms, se imprime la palabra y se reproduce su audio. Solo un dedo puede tener el turno a la vez; el resto se ignora hasta que se suelte.
+5. **Audio** — el WAV correspondiente se reproduce por I2S de forma bloqueante.
+
+## Hardware
+
+| Parte | Cant. | Notas |
 |---|---|---|
-| ESP32 dev board | 1 | BLE + ADC, e.g. ESP32-WROOM-32 |
-| Flex sensor | 3 | thumb, index, middle finger |
-| IMU | 1 | MPU6050 or BNO055 (TBD), mounted on back of hand, I2C |
-| Resistor (for flex sensor voltage divider) | 3 | value depends on sensor spec sheet |
-| LiPo battery + charger module | 1 | for wearable power |
-| Glove (base garment) | 1 | sensors sewn/mounted on |
+| ESP32-C3 Super Mini | 1 | Placa de desarrollo (`esp32-c3-devkitm-1` en PlatformIO) |
+| Sensor flex | 3 | Índice, medio y pulgar |
+| Resistencias | 3 | Divisor de tensión de cada flex sensor (valor por confirmar en el esquemático) |
+| MPU6050 (GY-521) | 1 | IMU, I2C, dirección `0x68`, en el dorso de la mano |
+| MAX98357A (I2S amp) | 1 | Amplificador I2S |
+| Altavoz | 1 | Conectado a la salida del MAX98357A |
+| Protoboard + cables | 1 | Para el prototipo |
 
-## Wiring (draft)
+### Pinout
 
-- Flex sensors: each wired as a voltage divider into an ESP32 ADC pin (e.g. GPIO 32, 33, 34).
-- IMU: I2C (SDA/SCL, e.g. GPIO 21/22).
-- Pinout to be finalized once IMU model is chosen — update this table.
+Definido en [src/main.cpp](src/main.cpp):
 
-| Signal | ESP32 pin |
+| Señal | GPIO |
 |---|---|
-| Flex — thumb | GPIO 32 (TBD) |
-| Flex — index | GPIO 33 (TBD) |
-| Flex — middle | GPIO 34 (TBD) |
-| IMU SDA | GPIO 21 |
-| IMU SCL | GPIO 22 |
+| Flex — índice | 1 |
+| Flex — medio | 0 |
+| Flex — pulgar | 2 |
+| MPU6050 SDA | 8 |
+| MPU6050 SCL | 9 |
+| I2S BCLK | 5 |
+| I2S LRC (WS) | 6 |
+| I2S DIN | 7 |
+
+Cada flex sensor va como divisor de tensión: un extremo a alimentación, el otro al pin ADC con una resistencia a GND.
+
+### Esquemáticos
+
+Carpeta [schematics/](schematics/) (PNG + proyectos Fritzing en [schematics/Fritzing/](schematics/Fritzing/)):
+
+| Versión | Contenido |
+|---|---|
+| [v0-0-1](schematics/v0-0-1.png) | ESP32-C3 + 3 potenciómetros |
+| [v0-1-0](schematics/v0-1-0.png) | Añade MPU6050 |
+| [v1-0-0](schematics/v1-0-0.png) | Flex sensors + MPU6050 + MAX98357A + altavoz (versión actual) |
+
+Pinout de referencia de la placa: [pinout_esp32-c3_super_mini.png](schematics/pinout_esp32-c3_super_mini.png).
+
+## Estructura de la carpeta
+
+```
+hardware/
+├── platformio.ini        # Configuración de PlatformIO (placa, librerías, flags)
+├── src/
+│   ├── main.cpp          # Firmware actual
+│   └── audio/            # wav_*.h: audios WAV embebidos en flash (arrays PROGMEM)
+├── audios_mp3/           # Audios originales en MP3 (voz TTS)
+├── audio_gen/            # WAV crudos intermedios (adios, hola, si)
+├── test/                 # Sketches de prueba (setup/loop, vuelcan valores por Serial)
+│   ├── test_flex/        # Lectura de un flex sensor (GPIO0)
+│   └── test_flex_3/      # Lectura CSV de los 3 flex sensores
+├── archive/              # Versiones anteriores del firmware (v0-0-1, v0-0-2, v0-1-0)
+├── schematics/           # Esquemáticos y proyectos Fritzing
+└── firmware/             # Vacía (sin uso)
+```
+
+El historial de versiones del firmware está documentado en [../docs/](../docs/) (`v0-0-1.md`, `v0-0-2.md`).
 
 ## Firmware
 
-PlatformIO project in `firmware/`. See `platformio.ini` for board config, `firmware/src/main.cpp` for the skeleton (sensor read + BLE notify).
+- **Plataforma:** PlatformIO, `espressif32`, framework Arduino, placa `esp32-c3-devkitm-1`.
+- **Librería:** `earlephilhower/ESP8266Audio @ 2.0.0` (reproducción WAV por I2S).
+- **Flags:** `ARDUINO_USB_MODE=1` y `ARDUINO_USB_CDC_ON_BOOT=1` para que `Serial` funcione por el USB nativo del C3.
+- **Serial:** 115200 baudios.
 
-### Build
+### Arranque (`setup`)
+
+1. Despierta el MPU6050 (`PWR_MGMT_1 = 0`).
+2. **Calibra**: promedia 200 lecturas en reposo y calcula offsets. Hay que **arrancar con la mano plana y quieta** (eje X alineado con la gravedad, ~16384 LSB): esa pose es la referencia de 0°.
+3. Siembra el filtro EMA con una lectura real.
+4. Inicializa I2S (buffer DMA de 32 bloques, ganancia 2.0).
+
+### Audios
+
+Los 12 audios (voz TTS, WAV mono 16 bit, 16 kHz) están embebidos en flash como arrays `PROGMEM` en [src/audio/](src/audio/) (~0,4 MB en total), sin SD ni filesystem. Los originales están en [audios_mp3/](audios_mp3/). Para añadir o cambiar una palabra hay que convertir el audio a WAV, generar su `wav_*.h` (`WAV_X[]` y `WAV_X_len`) y actualizar las tablas `AUDIOS`, `AUDIOS_LEN` y `PALABRAS` de `main.cpp`. El script de conversión no está en el repo.
+
+### Compilar y flashear
 
 ```
 cd hardware
-pio run                 # build
-pio run -t upload       # flash to ESP32
-pio device monitor       # serial monitor
+pio run                  # compilar
+pio run -t upload        # flashear
+pio device monitor       # monitor serie (115200)
 ```
+
+### Tests
+
+Cada subcarpeta de `test/` es un sketch de calibración/depuración que imprime lecturas de los flex sensors por Serial (`test_flex_3` en CSV `indice,medio,pulgar`). Para ejecutarlo:
+
+```
+pio test -e esp32-c3-devkitm-1
+pio device monitor
+```
+
+Ver [test/README.md](test/README.md).
+
+## Limitaciones conocidas
+
+- `loop()` incluye un `delay(500)` y la reproducción de audio es bloqueante: durante ese tiempo no se leen sensores.
+- Umbrales (`UMBRAL_FLEX = 4000`, ±10° vertical, -35° lateral) fijados a mano; sin calibración de los flex sensors.
+- BLE solo envía (notify), no recibe. Con un cliente BLE conectado el altavoz del guante calla y habla la web; al desconectarse vuelve a sonar. El `delay(500)` del loop y el audio bloqueante retrasan las notificaciones. [mobile/](../mobile/README.md) aún no consume el protocolo.
+- Sin gestión de batería ni modos de bajo consumo.
 
 ## TODO
 
-- [ ] Pick IMU model, update pinout + BOM
-- [ ] Implement BLE GATT service per `docs/gesture-protocol.md`
-- [ ] Calibrate flex sensor ADC ranges
-- [ ] Add IMU sensor fusion (orientation output)
-- [ ] Power management (battery level reporting, sleep modes)
+- [ ] Confirmar valor de las resistencias de los flex sensors y actualizar la tabla de partes
+- [ ] Calibrar rangos ADC de cada flex sensor (en vez de un umbral fijo)
+- [ ] Quitar `delay(500)` y hacer la reproducción de audio no bloqueante
+- [x] BLE según [../docs/gesture-protocol.md](../docs/gesture-protocol.md)
+- [x] Altavoz del guante silenciado mientras haya un cliente BLE conectado
+- [ ] Alimentación por batería (LiPo + cargador) y reporte de nivel
+- [ ] Añadir el script de generación de `wav_*.h` al repo
+- [ ] Actualizar [test/README.md](test/README.md) (menciona `test_potenciometros`, que ya no existe)

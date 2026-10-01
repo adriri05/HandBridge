@@ -4,6 +4,7 @@
 #include <AudioOutputI2S.h>
 #include <AudioFileSourcePROGMEM.h>
 #include <AudioGeneratorWAV.h>
+#include <NimBLEDevice.h>
 #include "audio/wav_hola.h"
 #include "audio/wav_adios.h"
 #include "audio/wav_si.h"
@@ -36,6 +37,16 @@ const int pinI2S_LRC = 6;  // GPIO6
 const int pinI2S_DIN = 7;  // GPIO7
 
 AudioOutputI2S *salidaAudio = nullptr;
+
+// BLE (NimBLE): una característica NOTIFY que envía texto UTF-8 a la web.
+// Protocolo (ver docs/gesture-protocol.md): "W:<palabra>" y "O:<orientacion>".
+// Los UUID deben coincidir con web/frontend/src/lib/protocol.js.
+const char* BLE_NOMBRE = "HandBridge";
+const char* BLE_SERVICE_UUID = "b1a5e000-4f6c-4c1e-9a3b-0d7f5c2e8a11";
+const char* BLE_CHAR_UUID = "b1a5e001-4f6c-4c1e-9a3b-0d7f5c2e8a11";
+NimBLEServer *servidorBLE = nullptr;
+NimBLECharacteristic *caracteristicaBLE = nullptr;
+bool bleConectadoAntes = false;
 
 // Audios pregrabados (voz TTS) embebidos en flash, sin SD ni filesystem.
 // Filas = orientación (Arriba, Plana, Abajo, Lateral), columnas = dedo (Indice, Medio, Pulgar).
@@ -110,6 +121,43 @@ const unsigned long TIEMPO_MANTENER = 1000; // ms
 unsigned long tiempoInicioSobreUmbral[NUM_SENSORES] = {0, 0, 0};
 bool publicado[NUM_SENSORES] = {false, false, false};
 int dedoActivo = -1; // índice del dedo con el turno; -1 = ninguno
+
+void iniciarBLE() {
+  NimBLEDevice::init(BLE_NOMBRE);
+  servidorBLE = NimBLEDevice::createServer();
+  NimBLEService *servicio = servidorBLE->createService(BLE_SERVICE_UUID);
+  caracteristicaBLE = servicio->createCharacteristic(BLE_CHAR_UUID, NIMBLE_PROPERTY::NOTIFY);
+  servicio->start();
+
+  NimBLEAdvertising *publicidad = NimBLEDevice::getAdvertising();
+  publicidad->addServiceUUID(BLE_SERVICE_UUID); // la web filtra por este servicio
+  publicidad->setScanResponse(true);            // el nombre va en la scan response
+  publicidad->start();
+}
+
+// Envía "<tipo>:<valor>" al cliente BLE conectado (no hace nada si no hay).
+// El texto es UTF-8 (p. ej. "Baño"); entra en los 20 bytes del MTU por defecto.
+void notificarBLE(char tipo, const char* valor) {
+  if (caracteristicaBLE == nullptr || servidorBLE->getConnectedCount() == 0) return;
+  char buffer[24];
+  int n = snprintf(buffer, sizeof(buffer), "%c:%s", tipo, valor);
+  if (n <= 0) return;
+  caracteristicaBLE->setValue((const uint8_t*)buffer, n);
+  caracteristicaBLE->notify();
+}
+
+// Mantiene el anuncio activo y, al conectarse un cliente nuevo, le envía la
+// orientación actual para que la web no empiece sin estado.
+void actualizarBLE() {
+  bool conectado = servidorBLE->getConnectedCount() > 0;
+  if (!conectado && !NimBLEDevice::getAdvertising()->isAdvertising()) {
+    NimBLEDevice::getAdvertising()->start();
+  }
+  if (conectado && !bleConectadoAntes && ultimaPalabraOrientacion[0] != '\0') {
+    notificarBLE('O', ultimaPalabraOrientacion);
+  }
+  bleConectadoAntes = conectado;
+}
 
 void mpuEscribirRegistro(uint8_t reg, uint8_t valor) {
   Wire.beginTransmission(MPU_ADDR);
@@ -195,7 +243,11 @@ void procesarDedos(int valores[], int orientacionIndex) {
           tiempoInicioSobreUmbral[i] = ahora;
         } else if (!publicado[i] && (ahora - tiempoInicioSobreUmbral[i] >= TIEMPO_MANTENER)) {
           Serial.println(PALABRAS[orientacionIndex][i]);
-          reproducirPalabra(orientacionIndex, i);
+          notificarBLE('W', PALABRAS[orientacionIndex][i]);
+          // Con un cliente BLE conectado la voz la pone la web; el altavoz calla.
+          if (servidorBLE->getConnectedCount() == 0) {
+            reproducirPalabra(orientacionIndex, i);
+          }
           publicado[i] = true;
         }
       }
@@ -232,9 +284,13 @@ void setup() {
   salidaAudio = new AudioOutputI2S(0, AudioOutputI2S::EXTERNAL_I2S, 32);
   salidaAudio->SetPinout(pinI2S_BCLK, pinI2S_LRC, pinI2S_DIN);
   salidaAudio->SetGain(2.0); // máximo permitido; por encima se clampea igual a 4.0
+
+  iniciarBLE();
 }
 
 void loop() {
+  actualizarBLE();
+
   unsigned long ahora = millis();
   if (ahora - ultimoEnvio < INTERVALO_ENVIO) return;
   ultimoEnvio = ahora;
@@ -273,6 +329,7 @@ void loop() {
         (palabraOrientacion == PALABRA_PLANA) ? TIEMPO_ESTABLE_PLANA : TIEMPO_ESTABLE_ORIENTACION;
     if (ahora - tiempoInicioCandidataOrientacion >= tiempoEstableRequerido) {
       Serial.println(palabraOrientacion);
+      notificarBLE('O', palabraOrientacion);
       ultimaPalabraOrientacion = palabraOrientacion;
     }
   }

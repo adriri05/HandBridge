@@ -1,11 +1,30 @@
-// HandBridge frontend — skeleton
-// TODO: connect to backend WebSocket (/gesture-stream), display live decoded text.
+import { useGlove } from "./hooks/useGlove.js";
+import ConnectionPanel from "./components/ConnectionPanel.jsx";
+import WordDisplay from "./components/WordDisplay.jsx";
+import WordGrid from "./components/WordGrid.jsx";
+import SpeechSettings from "./components/SpeechSettings.jsx";
+import History from "./components/History.jsx";
 
 export default function App() {
+  const glove = useGlove();
+  const simulating = glove.mode === "mock" && glove.status === "connected";
+
   return (
-    <div>
-      <h1>HandBridge</h1>
-      <p>Live gesture output will appear here.</p>
-    </div>
+    <main className="app">
+      <header>
+        <h1>HandBridge</h1>
+        <p className="hint">Los gestos del guante, dichos en voz alta.</p>
+      </header>
+
+      <ConnectionPanel {...glove} />
+      <WordDisplay lastWord={glove.lastWord} />
+      <WordGrid
+        orientation={glove.orientation}
+        lastWord={glove.lastWord}
+        onPick={simulating ? (w) => glove.simulate(`W:${w}`) : undefined}
+      />
+      <SpeechSettings settings={glove.settings} updateSettings={glove.updateSettings} />
+      <History history={glove.history} />
+    </main>
   );
 }
