@@ -7,11 +7,20 @@
 #include "audio/wav_hola.h"
 #include "audio/wav_adios.h"
 #include "audio/wav_si.h"
+#include "audio/wav_no.h"
+#include "audio/wav_comer.h"
+#include "audio/wav_beber.h"
+#include "audio/wav_bano.h"
+#include "audio/wav_gracias.h"
+#include "audio/wav_vale.h"
+#include "audio/wav_calor.h"
+#include "audio/wav_frio.h"
+#include "audio/wav_medialab.h"
 
 // Definición de los pines para el ESP32-C3 Mini (según schematics/v0-1-0.png)
-const int pinIndice = 2; // GPIO2
-const int pinMedio = 1;  // GPIO1
-const int pinPulgar = 0; // GPIO0
+const int pinIndice = 1; // GPIO1
+const int pinMedio = 0;  // GPIO0
+const int pinPulgar = 2; // GPIO2
 
 const int NUM_SENSORES = 3;
 const int pines[NUM_SENSORES] = { pinIndice, pinMedio, pinPulgar };
@@ -28,10 +37,33 @@ const int pinI2S_DIN = 7;  // GPIO7
 
 AudioOutputI2S *salidaAudio = nullptr;
 
-// Audios pregrabados (voz TTS de Windows) embebidos en flash, sin SD ni filesystem.
-// índice, medio, pulgar
-const uint8_t *AUDIOS[NUM_SENSORES] = { WAV_HOLA, WAV_ADIOS, WAV_SI };
-const uint32_t AUDIOS_LEN[NUM_SENSORES] = { WAV_HOLA_len, WAV_ADIOS_len, WAV_SI_len };
+// Audios pregrabados (voz TTS) embebidos en flash, sin SD ni filesystem.
+// Filas = orientación (Arriba, Plana, Abajo, Lateral), columnas = dedo (Indice, Medio, Pulgar).
+const int NUM_ORIENTACIONES = 4;
+const int ORIENTACION_ARRIBA = 0;
+const int ORIENTACION_PLANA = 1;
+const int ORIENTACION_ABAJO = 2;
+const int ORIENTACION_LATERAL = 3;
+
+const uint8_t *AUDIOS[NUM_ORIENTACIONES][NUM_SENSORES] = {
+  /* Arriba  */ { WAV_SI,   WAV_CALOR,    WAV_HOLA  },
+  /* Plana   */ { WAV_VALE, WAV_MEDIALAB, WAV_GRACIAS },
+  /* Abajo   */ { WAV_NO,   WAV_FRIO,     WAV_ADIOS },
+  /* Lateral */ { WAV_BEBER, WAV_BANO,    WAV_COMER },
+};
+const uint32_t AUDIOS_LEN[NUM_ORIENTACIONES][NUM_SENSORES] = {
+  /* Arriba  */ { WAV_SI_len,   WAV_CALOR_len,    WAV_HOLA_len  },
+  /* Plana   */ { WAV_VALE_len, WAV_MEDIALAB_len, WAV_GRACIAS_len },
+  /* Abajo   */ { WAV_NO_len,   WAV_FRIO_len,     WAV_ADIOS_len },
+  /* Lateral */ { WAV_BEBER_len, WAV_BANO_len,    WAV_COMER_len },
+};
+// Mismo esquema en texto, solo para log por Serial
+const char* PALABRAS[NUM_ORIENTACIONES][NUM_SENSORES] = {
+  /* Arriba  */ { "Si",    "Calor",    "Hola"    },
+  /* Plana   */ { "Vale",  "Medialab", "Gracias" },
+  /* Abajo   */ { "No",    "Frio",     "Adios"   },
+  /* Lateral */ { "Beber", "Baño",     "Comer"   },
+};
 
 // Offsets de calibración del MPU6050 (calculados en setup)
 int16_t axOffset = 0;
@@ -74,7 +106,6 @@ unsigned long tiempoInicioCandidataOrientacion = 0;
 // Detección de palabras por flexión de dedos
 const int UMBRAL_FLEX = 4000;
 const unsigned long TIEMPO_MANTENER = 1000; // ms
-const char* PALABRAS[NUM_SENSORES] = { "Hola", "Adios", "Si" }; // índice, medio, pulgar (solo para log por Serial)
 
 unsigned long tiempoInicioSobreUmbral[NUM_SENSORES] = {0, 0, 0};
 bool publicado[NUM_SENSORES] = {false, false, false};
@@ -89,7 +120,7 @@ void mpuEscribirRegistro(uint8_t reg, uint8_t valor) {
 
 // ax: eje alineado con la gravedad con la mano plana (~16384 LSB en reposo).
 // ay: eje que distingue arriba (+) / abajo (-), ~0 en reposo.
-// az: DIAGNÓSTICO - reactivado para identificar qué eje/combinación detecta Lateral.
+// az: eje usado para detectar Lateral (mano de canto).
 // Lectura cruda, sin aplicar offsets de calibración
 void mpuLeerAccelCrudo(int16_t &ax, int16_t &ay, int16_t &az) {
   Wire.beginTransmission(MPU_ADDR);
@@ -111,8 +142,8 @@ void mpuLeerAccel(int16_t &ax, int16_t &ay, int16_t &az) {
 }
 
 // Aplica EMA a ax/ay/az y calcula el ángulo de inclinación en grados para cada eje.
-// anguloVertical: 0° = mano plana; positivo = arriba, negativo = abajo (ax/ay, ya verificado).
-// anguloLateral: 0° = mano plana; signo/eje aún por verificar con datos (ax/az, candidato).
+// anguloVertical: 0° = mano plana; positivo = arriba, negativo = abajo (ax/ay).
+// anguloLateral: 0° = mano plana; se vuelve muy negativo al girar de canto (ax/az).
 void actualizarAngulosFiltrados(int16_t ax, int16_t ay, int16_t az, float &anguloVertical, float &anguloLateral) {
   axFiltrado += ALPHA_FILTRO_IMU * (ax - axFiltrado);
   ayFiltrado += ALPHA_FILTRO_IMU * (ay - ayFiltrado);
@@ -141,9 +172,9 @@ void calibrarMPU() {
   azOffset = sumAz / MUESTRAS_CALIBRACION;
 }
 
-// Reproduce el WAV embebido correspondiente al dedo i (bloqueante hasta terminar).
-void reproducirPalabra(int i) {
-  AudioFileSourcePROGMEM fuente(AUDIOS[i], AUDIOS_LEN[i]);
+// Reproduce el WAV embebido correspondiente a (orientacion, dedo) (bloqueante hasta terminar).
+void reproducirPalabra(int orientacion, int dedo) {
+  AudioFileSourcePROGMEM fuente(AUDIOS[orientacion][dedo], AUDIOS_LEN[orientacion][dedo]);
   AudioGeneratorWAV generador;
   generador.begin(&fuente, salidaAudio);
   while (generador.isRunning()) {
@@ -152,8 +183,9 @@ void reproducirPalabra(int i) {
 }
 
 // Detecta si algún dedo se mantiene sobre UMBRAL_FLEX durante TIEMPO_MANTENER
-// e imprime/reproduce su palabra asociada. Solo un dedo puede tener el turno a la vez.
-void procesarDedos(int valores[]) {
+// e imprime/reproduce la palabra asociada a (orientacion, dedo). Solo un dedo
+// puede tener el turno a la vez.
+void procesarDedos(int valores[], int orientacionIndex) {
   unsigned long ahora = millis();
   for (int i = 0; i < NUM_SENSORES; i++) {
     if (valores[i] >= UMBRAL_FLEX) {
@@ -162,8 +194,8 @@ void procesarDedos(int valores[]) {
         if (tiempoInicioSobreUmbral[i] == 0) {
           tiempoInicioSobreUmbral[i] = ahora;
         } else if (!publicado[i] && (ahora - tiempoInicioSobreUmbral[i] >= TIEMPO_MANTENER)) {
-          Serial.println(PALABRAS[i]);
-          reproducirPalabra(i);
+          Serial.println(PALABRAS[orientacionIndex][i]);
+          reproducirPalabra(orientacionIndex, i);
           publicado[i] = true;
         }
       }
@@ -218,14 +250,19 @@ void loop() {
   actualizarAngulosFiltrados(ax, ay, az, anguloVertical, anguloLateral);
 
   const char* palabraOrientacion;
+  int orientacionIndex;
   if (anguloLateral < UMBRAL_LATERAL_GRADOS) {
     palabraOrientacion = "Lateral";
+    orientacionIndex = ORIENTACION_LATERAL;
   } else if (anguloVertical >= UMBRAL_VERTICAL_GRADOS) {
     palabraOrientacion = "Arriba";
+    orientacionIndex = ORIENTACION_ARRIBA;
   } else if (anguloVertical <= -UMBRAL_VERTICAL_GRADOS) {
     palabraOrientacion = "Abajo";
+    orientacionIndex = ORIENTACION_ABAJO;
   } else {
     palabraOrientacion = PALABRA_PLANA;
+    orientacionIndex = ORIENTACION_PLANA;
   }
 
   if (palabraOrientacion != candidataOrientacion) {
@@ -242,5 +279,5 @@ void loop() {
 
   delay(500);
 
-  procesarDedos(valores);
+  procesarDedos(valores, orientacionIndex);
 }
