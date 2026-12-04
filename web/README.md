@@ -17,6 +17,17 @@ npm test          # protocol parser tests (Vitest)
 npm run build
 ```
 
+### PWA
+
+The app can be installed and opens without a network connection after the first visit. `public/manifest.webmanifest` holds the name and icons, and `public/sw.js` caches the files. The service worker is registered only in production builds:
+
+```
+npm run build
+npm run preview
+```
+
+On a phone, installation and Web Bluetooth need HTTPS. Safari on iOS has no Web Bluetooth, so only the simulator works there.
+
 | Path in `frontend/src/` | Contents |
 |---|---|
 | `hooks/useGlove.js` | Connects transport, parser and speech |
@@ -37,6 +48,6 @@ npm run dev
 
 ## TODO
 
-- [ ] Decide whether the backend is needed (for example, shared history or relay from mobile)
+- [ ] Decide whether the backend is needed (for example, shared history)
 - [ ] If it is: define the REST/WebSocket contract and replace the echo
 - [ ] If multi-user support is needed: authentication

@@ -15,6 +15,5 @@ hardware/.pio/
 .DS_Store
 Thumbs.db
 
-# React Native
-mobile/ios/Pods/
+# Logs
 *.log

@@ -1,6 +1,6 @@
 # Protocolo BLE del guante
 
-El guante (ESP32-C3, NimBLE) actúa como periférico BLE y **solo envía** datos. La web (Web Bluetooth) o la app móvil son el cliente.
+El guante (ESP32-C3, NimBLE) actúa como periférico BLE y **solo envía** datos. La web (Web Bluetooth) es el cliente.
 
 ## Dispositivo
 

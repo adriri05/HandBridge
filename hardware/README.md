@@ -138,7 +138,7 @@ Ver [test/README.md](test/README.md).
 
 - `loop()` incluye un `delay(500)` y la reproducción de audio es bloqueante: durante ese tiempo no se leen sensores.
 - Umbrales (`UMBRAL_FLEX = 4000`, ±10° vertical, -35° lateral) fijados a mano; sin calibración de los flex sensors.
-- BLE solo envía (notify), no recibe. Con un cliente BLE conectado el altavoz del guante calla y habla la web; al desconectarse vuelve a sonar. El `delay(500)` del loop y el audio bloqueante retrasan las notificaciones. [mobile/](../mobile/README.md) aún no consume el protocolo.
+- BLE solo envía (notify), no recibe. Con un cliente BLE conectado el altavoz del guante calla y habla la web; al desconectarse vuelve a sonar. El `delay(500)` del loop y el audio bloqueante retrasan las notificaciones.
 - Sin gestión de batería ni modos de bajo consumo.
 
 ## TODO
