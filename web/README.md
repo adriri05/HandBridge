@@ -1,28 +1,42 @@
-# HandBridge — Web
+# HandBridge: Web
 
-React frontend + Node/Express backend for viewing live gesture output and (optionally) connecting to the glove from the browser via Web Bluetooth.
+React frontend that connects to the glove from the browser, shows each word and speaks it. See the [BLE protocol](../docs/gesture-protocol.md).
 
-## Architecture
+## Frontend
 
-- `backend/` — Express server. Exposes REST for config/history, WebSocket for live decoded-gesture stream. Can receive glove data relayed from the mobile app, or (future) bridge Web Bluetooth connections itself.
-- `frontend/` — React app. Connects to backend over WebSocket, displays live decoded text, gesture history.
+- Connects with Web Bluetooth (Chrome or Edge, on HTTPS or localhost) and retries up to 5 times if the connection drops.
+- Simulator mode: pick words from the table without a glove.
+- Shows the last word, the current hand orientation and the last 20 words (not persisted).
+- Speaks with the browser's speech synthesis. Mute, voice, speed and volume are saved in `localStorage`.
 
-## Setup
+```
+cd web/frontend
+npm install
+npm run dev       # Vite dev server
+npm test          # protocol parser tests (Vitest)
+npm run build
+```
+
+| Path in `frontend/src/` | Contents |
+|---|---|
+| `hooks/useGlove.js` | Connects transport, parser and speech |
+| `lib/protocol.js` | BLE UUIDs, word table, message parser |
+| `lib/transports/` | `ble.js` (Web Bluetooth) and `mock.js` (simulator) |
+| `lib/speech.js` | Speech synthesis wrapper |
+| `components/` | UI sections |
+
+## Backend
+
+Skeleton, not used by the frontend. It serves `GET /health` and a WebSocket at `/gesture-stream` that echoes what it receives. Port 3001, or `PORT`.
 
 ```
 cd web/backend
 npm install
-npm run dev       # starts Express + WS server
-
-cd web/frontend
-npm install
-npm run dev       # starts React dev server
+npm run dev
 ```
 
 ## TODO
 
-- [ ] Define REST/WS API contract between frontend and backend
-- [ ] Implement gesture decoding on backend per docs/gesture-protocol.md
-- [ ] Web Bluetooth direct-connect option (optional, browser support permitting)
-- [ ] Live gesture display + history view in frontend
-- [ ] Auth (if multi-user support needed)
+- [ ] Decide whether the backend is needed (for example, shared history or relay from mobile)
+- [ ] If it is: define the REST/WebSocket contract and replace the echo
+- [ ] If multi-user support is needed: authentication

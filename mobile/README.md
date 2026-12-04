@@ -1,6 +1,6 @@
 # HandBridge — Mobile
 
-React Native app. Connects directly to the glove over BLE, decodes gestures locally, displays text and speaks it via TTS. Works standalone without the web backend.
+React Native app. Planned client: connects to the glove over BLE, displays each word and speaks it via TTS, without the web backend. Not built yet: `src/App.tsx` is a placeholder.
 
 ## Stack
 
@@ -9,6 +9,8 @@ React Native app. Connects directly to the glove over BLE, decodes gestures loca
 - TTS: `react-native-tts` (or platform-native equivalent, TBD)
 
 ## Setup
+
+These commands will work once the React Native project is scaffolded.
 
 ```
 cd mobile
@@ -25,6 +27,6 @@ npx react-native run-android   # or run-ios
 
 - [ ] Scaffold actual React Native project (this is a placeholder `src/`, not yet `npx react-native init`'d)
 - [ ] BLE scan/connect flow to glove per docs/gesture-protocol.md
-- [ ] Gesture decoding logic
+- [ ] Parse `W:` and `O:` messages
 - [ ] Text display + TTS output
-- [ ] Optional: relay decoded gestures to web backend over the network
+- [ ] Optional: relay words to the web backend over the network

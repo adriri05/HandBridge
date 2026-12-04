@@ -2,7 +2,7 @@
 
 Guante comunicador basado en **ESP32-C3 Super Mini**. Combina la flexión de 3 dedos (índice, medio, pulgar) con la orientación de la mano (IMU) para elegir una palabra, y la reproduce por un altavoz con voz pregrabada. No usa pantalla: el guante funciona de forma autónoma. Además anuncia por BLE (`HandBridge`) cada palabra y orientación para que la [web](../web/README.md) las diga en voz alta; ver [protocolo](../docs/gesture-protocol.md).
 
-> Estado: prototipo v1.0.0 en protoboard. Firmware actual en [src/main.cpp](src/main.cpp).
+> Estado: prototipo v1.0.0 en protoboard. Punto de entrada del firmware: [src/main.cpp](src/main.cpp).
 
 ## Cómo funciona
 
@@ -41,7 +41,7 @@ Cada palabra se elige con **orientación de la mano × dedo flexionado** (4 × 3
 
 ### Pinout
 
-Definido en [src/main.cpp](src/main.cpp):
+Definido en [src/config.h](src/config.h):
 
 | Señal | GPIO |
 |---|---|
@@ -74,7 +74,13 @@ Pinout de referencia de la placa: [pinout_esp32-c3_super_mini.png](schematics/pi
 hardware/
 ├── platformio.ini        # Configuración de PlatformIO (placa, librerías, flags)
 ├── src/
-│   ├── main.cpp          # Firmware actual
+│   ├── main.cpp          # setup() y loop()
+│   ├── config.h          # Pines, orientaciones e intervalo de lectura
+│   ├── mpu6050.*         # Lectura, calibración y filtro del IMU
+│   ├── orientation.*     # Clasificación y estabilización de la orientación
+│   ├── fingers.*         # Lectura de flex sensors y disparo de palabras
+│   ├── audio_player.*    # Reproducción I2S y tabla de palabras
+│   ├── ble_service.*     # Notificaciones BLE
 │   └── audio/            # wav_*.h: audios WAV embebidos en flash (arrays PROGMEM)
 ├── audios_mp3/           # Audios originales en MP3 (voz TTS)
 ├── audio_gen/            # WAV crudos intermedios (adios, hola, si)
@@ -82,8 +88,7 @@ hardware/
 │   ├── test_flex/        # Lectura de un flex sensor (GPIO0)
 │   └── test_flex_3/      # Lectura CSV de los 3 flex sensores
 ├── archive/              # Versiones anteriores del firmware (v0-0-1, v0-0-2, v0-1-0)
-├── schematics/           # Esquemáticos y proyectos Fritzing
-└── firmware/             # Vacía (sin uso)
+└── schematics/           # Esquemáticos y proyectos Fritzing
 ```
 
 El historial de versiones del firmware está documentado en [../docs/](../docs/) (`v0-0-1.md`, `v0-0-2.md`).
@@ -91,7 +96,7 @@ El historial de versiones del firmware está documentado en [../docs/](../docs/)
 ## Firmware
 
 - **Plataforma:** PlatformIO, `espressif32`, framework Arduino, placa `esp32-c3-devkitm-1`.
-- **Librería:** `earlephilhower/ESP8266Audio @ 2.0.0` (reproducción WAV por I2S).
+- **Librerías:** `earlephilhower/ESP8266Audio @ 2.0.0` (reproducción WAV por I2S) y `h2zero/NimBLE-Arduino @ ^1.4.3` (BLE).
 - **Flags:** `ARDUINO_USB_MODE=1` y `ARDUINO_USB_CDC_ON_BOOT=1` para que `Serial` funcione por el USB nativo del C3.
 - **Serial:** 115200 baudios.
 
@@ -101,10 +106,13 @@ El historial de versiones del firmware está documentado en [../docs/](../docs/)
 2. **Calibra**: promedia 200 lecturas en reposo y calcula offsets. Hay que **arrancar con la mano plana y quieta** (eje X alineado con la gravedad, ~16384 LSB): esa pose es la referencia de 0°.
 3. Siembra el filtro EMA con una lectura real.
 4. Inicializa I2S (buffer DMA de 32 bloques, ganancia 2.0).
+5. Arranca BLE y empieza a anunciarse como `HandBridge`.
+
+Los pines de los flex sensors se configuran antes del paso 1.
 
 ### Audios
 
-Los 12 audios (voz TTS, WAV mono 16 bit, 16 kHz) están embebidos en flash como arrays `PROGMEM` en [src/audio/](src/audio/) (~0,4 MB en total), sin SD ni filesystem. Los originales están en [audios_mp3/](audios_mp3/). Para añadir o cambiar una palabra hay que convertir el audio a WAV, generar su `wav_*.h` (`WAV_X[]` y `WAV_X_len`) y actualizar las tablas `AUDIOS`, `AUDIOS_LEN` y `PALABRAS` de `main.cpp`. El script de conversión no está en el repo.
+Los 12 audios (voz TTS, WAV mono 16 bit, 16 kHz) están embebidos en flash como arrays `PROGMEM` en [src/audio/](src/audio/) (~0,4 MB en total), sin SD ni filesystem. Los originales están en [audios_mp3/](audios_mp3/). Para añadir o cambiar una palabra hay que convertir el audio a WAV, generar su `wav_*.h` (`WAV_X[]` y `WAV_X_len`) y actualizar las tablas `AUDIOS`, `AUDIOS_LEN` y `PALABRAS` de [src/audio_player.cpp](src/audio_player.cpp), además de la tabla `WORDS` de la web. El script de conversión no está en el repo.
 
 ### Compilar y flashear
 
@@ -142,4 +150,5 @@ Ver [test/README.md](test/README.md).
 - [x] Altavoz del guante silenciado mientras haya un cliente BLE conectado
 - [ ] Alimentación por batería (LiPo + cargador) y reporte de nivel
 - [ ] Añadir el script de generación de `wav_*.h` al repo
-- [ ] Actualizar [test/README.md](test/README.md) (menciona `test_potenciometros`, que ya no existe)
+- [x] Actualizar [test/README.md](test/README.md)
+- [ ] Unificar el orden de pines índice/medio entre `test_flex_3` y `config.h`

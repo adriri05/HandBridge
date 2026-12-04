@@ -1,5 +1,5 @@
 // BLE protocol between the glove (ESP32-C3) and the web app.
-// Mirrors hardware/src/main.cpp word table. See docs/gesture-protocol.md.
+// Mirrors the word table in hardware/src/audio_player.cpp. See docs/gesture-protocol.md.
 
 export const SERVICE_UUID = "b1a5e000-4f6c-4c1e-9a3b-0d7f5c2e8a11";
 export const CHARACTERISTIC_UUID = "b1a5e001-4f6c-4c1e-9a3b-0d7f5c2e8a11";

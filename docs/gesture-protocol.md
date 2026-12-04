@@ -37,7 +37,7 @@ Al conectarse un cliente nuevo, el guante le reenvía la última `O:` publicada.
 
 ## Fuentes
 
-- Firmware: `hardware/src/main.cpp` (`iniciarBLE`, `notificarBLE`, `actualizarBLE`)
+- Firmware: `hardware/src/ble_service.cpp` (UUIDs, `iniciarBLE`, `notificarBLE`, `actualizarBLE`) y `hardware/src/audio_player.cpp` (tabla `PALABRAS`)
 - Web: `web/frontend/src/lib/protocol.js` (UUIDs y parser, con tests)
 
-Si se cambian los UUIDs hay que hacerlo en ambos sitios.
+Si se cambian los UUIDs o las palabras hay que hacerlo en firmware y web.

@@ -5,31 +5,35 @@ Glove-based communication device. Flex sensors on thumb, index, and middle finge
 ## How it works
 
 ```
-[Glove]                [Phone / Browser]              [Cloud/local]
- ESP32 + 3x flex   --BLE-->  Mobile App (RN)   
- sensors + IMU     --BLE-->  Web App (Web Bluetooth)  --WS-->  Backend
-                                    |
-                              Gesture Engine
-                              (flex combo + IMU orientation -> letter/word)
-                                    |
-                              Text display + Text-to-Speech
+[Glove: ESP32-C3 + 3 flex sensors + IMU] --BLE--> [Web app: text + speech]
+        |
+        +--> built-in speaker (when no BLE client is connected)
 ```
 
-1. **Glove (hardware/)** — ESP32 reads 3 flex sensor values + IMU orientation/motion, streams over BLE.
-2. **Web app (web/)** — React frontend + Node/Express backend. Backend receives gesture data (via Web Bluetooth in-browser or relayed from mobile), decodes gestures, serves live view over WebSocket.
-3. **Mobile app (mobile/)** — React Native app, connects to glove over BLE, decodes gestures, shows text, speaks via TTS. Works standalone without the web backend.
+The glove picks the word itself: hand orientation (4) x bent finger (3) = 12 words. Clients receive the word as text and do not decode sensor data.
 
-Shared data contract for all three: [docs/gesture-protocol.md](docs/gesture-protocol.md).
+1. **Glove (hardware/)**: reads the sensors, picks the word, plays it on its speaker or sends it over BLE.
+2. **Web app (web/)**: React frontend that connects to the glove with Web Bluetooth, shows the word and speaks it. It does not need the backend.
+3. **Mobile app (mobile/)**: planned React Native client. Not built yet.
+
+BLE contract: [docs/gesture-protocol.md](docs/gesture-protocol.md).
 
 ## Project structure
 
 | Folder | Purpose |
 |---|---|
-| [hardware/](hardware/README.md) | Firmware (ESP32/PlatformIO), wiring, BOM |
+| [hardware/](hardware/README.md) | Firmware (ESP32/PlatformIO), wiring, parts list |
 | [web/](web/README.md) | React frontend + Express backend |
 | [mobile/](mobile/README.md) | React Native app |
-| [docs/](docs/architecture.md) | Architecture + gesture protocol spec |
+| [docs/](docs/) | BLE protocol and early firmware version notes |
 
 ## Status
 
-Early scaffold. Structure in place, implementations are placeholders. See each subfolder's README for TODOs.
+| Part | State |
+|---|---|
+| Glove | v1.0.0 prototype on a breadboard |
+| Web frontend | Working code: Bluetooth connection, simulator, speech, history |
+| Web backend | Skeleton: `/health` and a WebSocket echo |
+| Mobile app | Placeholder only |
+
+Open tasks are listed in each folder's README.
