@@ -7,6 +7,19 @@ const STATUS_LABEL = {
 export default function ConnectionPanel({ mode, setMode, status, error, bleSupported, connect, disconnect }) {
   const connected = status === "connected";
   const busy = status === "connecting";
+
+  if (connected) {
+    return (
+      <section className="card">
+        <div className="row">
+          <span className={`badge badge-${status}`} role="status">{STATUS_LABEL[status]}</span>
+          <button type="button" onClick={disconnect}>Desconectar</button>
+        </div>
+        {error && <p className="error" role="alert">{error}</p>}
+      </section>
+    );
+  }
+
   return (
     <section className="card">
       <div className="row">
