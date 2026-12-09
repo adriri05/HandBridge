@@ -44,6 +44,10 @@ bool actualizarOrientacionEstable(int orientacion, unsigned long ahora) {
   return true;
 }
 
+int orientacionEstableIndex() {
+  return estable;
+}
+
 const char* orientacionEstable() {
   return estable == ORIENTACION_NINGUNA ? "" : NOMBRES[estable];
 }

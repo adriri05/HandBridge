@@ -12,5 +12,9 @@ const char* nombreOrientacion(int orientacion);
 // `orientacion` acaba de pasar a ser la orientación estable publicada.
 bool actualizarOrientacionEstable(int orientacion, unsigned long ahora);
 
+// Índice de la orientación estable publicada, o ORIENTACION_NINGUNA si todavía
+// no hay ninguna. Es la que muestra la web y la que decide la palabra.
+int orientacionEstableIndex();
+
 // Última orientación estable publicada, o "" si todavía no hay ninguna.
 const char* orientacionEstable();

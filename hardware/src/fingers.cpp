@@ -25,6 +25,9 @@ void leerDedos(int valores[]) {
 }
 
 void procesarDedos(const int valores[], int orientacionIndex) {
+  // Sin orientación estable todavía no hay fila de palabras que elegir.
+  if (orientacionIndex == ORIENTACION_NINGUNA) return;
+
   unsigned long ahora = millis();
   for (int i = 0; i < NUM_SENSORES; i++) {
     if (valores[i] >= UMBRAL_FLEX) {

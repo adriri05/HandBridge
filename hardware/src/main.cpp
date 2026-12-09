@@ -41,5 +41,6 @@ void loop() {
 
   delay(500);
 
-  procesarDedos(valores, orientacionIndex);
+  // La palabra depende de la orientación estabilizada, la misma que ve la web.
+  procesarDedos(valores, orientacionEstableIndex());
 }
