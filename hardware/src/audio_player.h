@@ -6,8 +6,13 @@
 // Configura la salida I2S.
 void iniciarAudio();
 
-// Reproduce el WAV embebido correspondiente a (orientacion, dedo) (bloqueante hasta terminar).
+// Empieza a reproducir el WAV embebido correspondiente a (orientacion, dedo) y
+// vuelve enseguida. Si ya suena otra palabra, la sustituye.
 void reproducirPalabra(int orientacion, int dedo);
+
+// Alimenta el buffer de audio. Hay que llamarla en cada iteración de loop(), sin
+// esperas largas entre llamadas, o la reproducción se corta.
+void actualizarAudio();
 
 // Texto de la palabra asociada a (orientacion, dedo), para log y BLE.
 const char* palabraDe(int orientacion, int dedo);

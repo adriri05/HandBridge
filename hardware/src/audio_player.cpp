@@ -18,6 +18,9 @@
 #include "audio/wav_medialab.h"
 
 static AudioOutputI2S *salidaAudio = nullptr;
+// Fuente y generador persistentes: la reproducción avanza a pasos desde actualizarAudio().
+static AudioFileSourcePROGMEM fuenteAudio;
+static AudioGeneratorWAV generadorAudio;
 
 static const uint8_t *AUDIOS[NUM_ORIENTACIONES][NUM_SENSORES] = {
   /* Arriba  */ { WAV_SI,   WAV_CALOR,    WAV_HOLA  },
@@ -47,12 +50,14 @@ void iniciarAudio() {
 }
 
 void reproducirPalabra(int orientacion, int dedo) {
-  AudioFileSourcePROGMEM fuente(AUDIOS[orientacion][dedo], AUDIOS_LEN[orientacion][dedo]);
-  AudioGeneratorWAV generador;
-  generador.begin(&fuente, salidaAudio);
-  while (generador.isRunning()) {
-    if (!generador.loop()) generador.stop();
-  }
+  // Si aún suena otra palabra, la nueva la sustituye.
+  if (generadorAudio.isRunning()) generadorAudio.stop();
+  fuenteAudio.open(AUDIOS[orientacion][dedo], AUDIOS_LEN[orientacion][dedo]);
+  generadorAudio.begin(&fuenteAudio, salidaAudio);
+}
+
+void actualizarAudio() {
+  if (generadorAudio.isRunning() && !generadorAudio.loop()) generadorAudio.stop();
 }
 
 const char* palabraDe(int orientacion, int dedo) {

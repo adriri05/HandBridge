@@ -18,6 +18,7 @@ void setup() {
 }
 
 void loop() {
+  actualizarAudio();
   actualizarBLE(orientacionEstable());
 
   unsigned long ahora = millis();
@@ -38,8 +39,6 @@ void loop() {
     Serial.println(palabra);
     notificarBLE('O', palabra);
   }
-
-  delay(500);
 
   // La palabra depende de la orientación estabilizada, la misma que ve la web.
   procesarDedos(valores, orientacionEstableIndex());

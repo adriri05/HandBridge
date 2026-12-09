@@ -25,7 +25,7 @@ Cada palabra se elige con **orientación de la mano × dedo flexionado** (4 × 3
    - Plana en el resto de casos
 3. **Estabilización** — una orientación solo se acepta (y se imprime por Serial) si se mantiene estable 1000 ms (1800 ms para Plana, para que el paso rápido Arriba↔Abajo no la dispare).
 4. **Dedos** — se leen los 3 ADC. Un dedo se considera flexionado con lectura `>= 4000` (de 0–4095). Si se mantiene 1000 ms, se imprime la palabra y se reproduce su audio. Solo un dedo puede tener el turno a la vez; el resto se ignora hasta que se suelte.
-5. **Audio** — el WAV correspondiente se reproduce por I2S de forma bloqueante.
+5. **Audio** — el WAV correspondiente se reproduce por I2S sin bloquear: `loop()` alimenta el buffer en cada iteración. Si se activa otra palabra mientras suena una, la sustituye.
 
 ## Hardware
 
@@ -136,16 +136,15 @@ Ver [test/README.md](test/README.md).
 
 ## Limitaciones conocidas
 
-- `loop()` incluye un `delay(500)` y la reproducción de audio es bloqueante: durante ese tiempo no se leen sensores.
 - Umbrales (`UMBRAL_FLEX = 4000`, ±10° vertical, -35° lateral) fijados a mano; sin calibración de los flex sensors.
-- BLE solo envía (notify), no recibe. Con un cliente BLE conectado el altavoz del guante calla y habla la web; al desconectarse vuelve a sonar. El `delay(500)` del loop y el audio bloqueante retrasan las notificaciones.
+- BLE solo envía (notify), no recibe. Con un cliente BLE conectado el altavoz del guante calla y habla la web; al desconectarse vuelve a sonar.
 - Sin gestión de batería ni modos de bajo consumo.
 
 ## TODO
 
 - [ ] Confirmar valor de las resistencias de los flex sensors y actualizar la tabla de partes
 - [ ] Calibrar rangos ADC de cada flex sensor (en vez de un umbral fijo)
-- [ ] Quitar `delay(500)` y hacer la reproducción de audio no bloqueante
+- [x] Quitar `delay(500)` y hacer la reproducción de audio no bloqueante
 - [x] BLE según [../docs/gesture-protocol.md](../docs/gesture-protocol.md)
 - [x] Altavoz del guante silenciado mientras haya un cliente BLE conectado
 - [ ] Alimentación por batería (LiPo + cargador) y reporte de nivel
