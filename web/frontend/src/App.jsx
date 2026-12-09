@@ -29,7 +29,7 @@ export default function App() {
         onPick={simulating ? (w) => glove.simulate(`W:${w}`) : undefined}
       />
       <SpeechSettings settings={glove.settings} updateSettings={glove.updateSettings} />
-      <History history={glove.history} />
+      <History history={glove.history} clearHistory={glove.clearHistory} />
     </main>
   );
 }

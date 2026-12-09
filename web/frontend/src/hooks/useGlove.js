@@ -6,7 +6,20 @@ import { speak, cancelSpeech, unlockSpeech } from "../lib/speech.js";
 
 const SETTINGS_KEY = "handbridge.speech";
 const DEFAULT_SETTINGS = { muted: false, voiceURI: "", rate: 1, volume: 1 };
+const HISTORY_KEY = "handbridge.history";
 const HISTORY_MAX = 20;
+
+function loadHistory() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter((h) => h && typeof h.word === "string" && Number.isFinite(h.at))
+      .slice(0, HISTORY_MAX);
+  } catch {
+    return [];
+  }
+}
 
 function loadSettings() {
   try {
@@ -26,7 +39,7 @@ export function useGlove() {
   const [error, setError] = useState("");
   const [orientation, setOrientation] = useState(null);
   const [lastWord, setLastWord] = useState(null);
-  const [history, setHistory] = useState([]);
+  const [history, setHistory] = useState(loadHistory);
   const [settings, setSettings] = useState(loadSettings);
 
   const settingsRef = useRef(settings);
@@ -62,6 +75,16 @@ export function useGlove() {
     }
   }, [settings]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+    } catch {
+      /* storage unavailable: ignore */
+    }
+  }, [history]);
+
+  const clearHistory = useCallback(() => setHistory([]), []);
+
   const connect = useCallback(async () => {
     setError("");
     unlockSpeech();
@@ -80,7 +103,7 @@ export function useGlove() {
   const updateSettings = useCallback((patch) => setSettings((s) => ({ ...s, ...patch })), []);
 
   return {
-    mode, setMode, status, error, orientation, lastWord, history,
+    mode, setMode, status, error, orientation, lastWord, history, clearHistory,
     settings, updateSettings, connect, disconnect, simulate,
     bleSupported,
   };

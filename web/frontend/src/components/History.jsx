@@ -1,7 +1,12 @@
-export default function History({ history }) {
+export default function History({ history, clearHistory }) {
   return (
     <section className="card">
-      <h2 className="label">Historial</h2>
+      <div className="row">
+        <h2 className="label">Historial</h2>
+        {history.length > 0 && (
+          <button type="button" onClick={clearHistory}>Borrar historial</button>
+        )}
+      </div>
       {history.length === 0 ? (
         <p className="hint">Aún no hay palabras.</p>
       ) : (
