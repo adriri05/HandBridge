@@ -15,6 +15,14 @@ export function createBleTransport() {
     messageCb(decoder.decode(event.target.value));
   }
 
+  // Referencia fija: si el navegador devuelve el mismo dispositivo en un connect()
+  // posterior, addEventListener no duplica el listener.
+  function handleDisconnected() {
+    characteristic = null;
+    if (!manualDisconnect) reconnect();
+    else statusCb("disconnected");
+  }
+
   async function openGatt() {
     const server = await device.gatt.connect();
     const service = await server.getPrimaryService(SERVICE_UUID);
@@ -43,15 +51,13 @@ export function createBleTransport() {
       manualDisconnect = false;
       statusCb("connecting");
       try {
-        device = await navigator.bluetooth.requestDevice({
+        const selected = await navigator.bluetooth.requestDevice({
           filters: [{ services: [SERVICE_UUID] }, { name: DEVICE_NAME }],
           optionalServices: [SERVICE_UUID],
         });
-        device.addEventListener("gattserverdisconnected", () => {
-          characteristic = null;
-          if (!manualDisconnect) reconnect();
-          else statusCb("disconnected");
-        });
+        device?.removeEventListener("gattserverdisconnected", handleDisconnected);
+        device = selected;
+        device.addEventListener("gattserverdisconnected", handleDisconnected);
         await openGatt();
         statusCb("connected");
       } catch (err) {
