@@ -7,7 +7,7 @@ Sketches de depuración (`setup`/`loop`, no son tests unitarios). Imprimen lectu
 | `test_flex/` | Un sensor en GPIO0 |
 | `test_flex_3/` | CSV `indice,medio,pulgar` |
 
-Ojo: `test_flex_3` asigna índice a GPIO0 y medio a GPIO1. El firmware ([../src/config.h](../src/config.h)) los tiene al revés (índice GPIO1, medio GPIO0).
+`test_flex_3` usa los mismos pines que el firmware ([../src/config.h](../src/config.h)): índice GPIO1, medio GPIO0, pulgar GPIO2.
 
 Ejecutar:
 

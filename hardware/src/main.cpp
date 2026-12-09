@@ -18,6 +18,13 @@ void setup() {
 }
 
 void loop() {
+  // 'c' por Serial lanza la calibración de los flex sensors.
+  if (Serial.available() > 0) {
+    int c = Serial.read();
+    if (c == 'c' || c == 'C') calibrarDedos();
+    while (Serial.available() > 0) Serial.read();
+  }
+
   actualizarAudio();
   actualizarBLE(orientacionEstable());
 

@@ -24,7 +24,7 @@ Cada palabra se elige con **orientación de la mano × dedo flexionado** (4 × 3
    - Abajo si `anguloVertical <= -10°`
    - Plana en el resto de casos
 3. **Estabilización** — una orientación solo se acepta (y se imprime por Serial) si se mantiene estable 1000 ms (1800 ms para Plana, para que el paso rápido Arriba↔Abajo no la dispare).
-4. **Dedos** — se leen los 3 ADC. Un dedo se considera flexionado con lectura `>= 4000` (de 0–4095). Si se mantiene 1000 ms, se imprime la palabra y se reproduce su audio. Solo un dedo puede tener el turno a la vez; el resto se ignora hasta que se suelte.
+4. **Dedos** — se leen los 3 ADC. Un dedo se considera flexionado cuando su lectura (0–4095) supera el umbral de ese dedo: el calibrado, o `4000` si no hay calibración guardada (ver [Calibración de los dedos](#calibración-de-los-dedos)). Si se mantiene 1000 ms, se imprime la palabra y se reproduce su audio. Solo un dedo puede tener el turno a la vez; el resto se ignora hasta que se suelte.
 5. **Audio** — el WAV correspondiente se reproduce por I2S sin bloquear: `loop()` alimenta el buffer en cada iteración. Si se activa otra palabra mientras suena una, la sustituye.
 
 ## Hardware
@@ -123,6 +123,16 @@ pio run -t upload        # flashear
 pio device monitor       # monitor serie (115200)
 ```
 
+### Calibración de los dedos
+
+Cada flex sensor tiene su propio umbral. Para calibrarlos, con el guante conectado por USB y el monitor serie abierto (`pio device monitor`), envía la letra `c`:
+
+1. Extiende los tres dedos durante 3 s y mantenlos 2 s mientras mide el reposo.
+2. Flexiona los tres al máximo durante 3 s y mantenlos 2 s mientras mide la flexión.
+3. Por cada dedo se imprime reposo, flexión y umbral. El umbral queda al 60 % del rango entre reposo y flexión.
+
+Los umbrales se guardan en la flash (NVS, espacio `dedos`) y sobreviven a los reinicios. Si la diferencia entre reposo y flexión de un dedo es menor de 300, ese dedo conserva su umbral anterior y se avisa por Serial. Mientras dura la calibración el guante no lee sensores ni dice palabras.
+
 ### Tests
 
 Cada subcarpeta de `test/` es un sketch de calibración/depuración que imprime lecturas de los flex sensors por Serial (`test_flex_3` en CSV `indice,medio,pulgar`). Para ejecutarlo:
@@ -136,18 +146,18 @@ Ver [test/README.md](test/README.md).
 
 ## Limitaciones conocidas
 
-- Umbrales (`UMBRAL_FLEX = 4000`, ±10° vertical, -35° lateral) fijados a mano; sin calibración de los flex sensors.
+- Umbrales de orientación (±10° vertical, -35° lateral) fijados a mano. Los de los flex sensors se calibran por dedo, pero no hay forma de borrar la calibración guardada salvo recalibrar o borrar la flash.
 - BLE solo envía (notify), no recibe. Con un cliente BLE conectado el altavoz del guante calla y habla la web; al desconectarse vuelve a sonar.
 - Sin gestión de batería ni modos de bajo consumo.
 
 ## TODO
 
 - [ ] Confirmar valor de las resistencias de los flex sensors y actualizar la tabla de partes
-- [ ] Calibrar rangos ADC de cada flex sensor (en vez de un umbral fijo)
+- [x] Calibrar rangos ADC de cada flex sensor (en vez de un umbral fijo)
 - [x] Quitar `delay(500)` y hacer la reproducción de audio no bloqueante
 - [x] BLE según [../docs/gesture-protocol.md](../docs/gesture-protocol.md)
 - [x] Altavoz del guante silenciado mientras haya un cliente BLE conectado
 - [ ] Alimentación por batería (LiPo + cargador) y reporte de nivel
 - [ ] Añadir el script de generación de `wav_*.h` al repo
 - [x] Actualizar [test/README.md](test/README.md)
-- [ ] Unificar el orden de pines índice/medio entre `test_flex_3` y `config.h`
+- [x] Unificar el orden de pines índice/medio entre `test_flex_3` y `config.h`

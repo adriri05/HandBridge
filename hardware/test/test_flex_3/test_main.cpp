@@ -1,8 +1,8 @@
 #include <Arduino.h>
 
 // Definición de los pines para el ESP32-C3 Mini (según schematics/v0-1-0.png)
-const int pinIndice = 0; // GPIO0
-const int pinMedio = 1;  // GPIO1
+const int pinIndice = 1; // GPIO1 (igual que src/config.h)
+const int pinMedio = 0;  // GPIO0
 const int pinPulgar = 2; // GPIO2
 
 const int NUM_SENSORES = 3;

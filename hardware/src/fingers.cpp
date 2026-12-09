@@ -3,19 +3,40 @@
 #include "config.h"
 #include "audio_player.h"
 #include "ble_service.h"
+#include <Preferences.h>
 
 // Detección de palabras por flexión de dedos
-static const int UMBRAL_FLEX = 4000;
+static const int UMBRAL_FLEX_DEFECTO = 4000;       // sin calibración guardada
 static const unsigned long TIEMPO_MANTENER = 1000; // ms
+
+// Calibración: umbral = reposo + FRACCION_UMBRAL * (flexión - reposo)
+static const float FRACCION_UMBRAL = 0.6f;
+static const int RANGO_MINIMO = 300;               // diferencia mínima reposo/flexión (ADC 0-4095)
+static const unsigned long TIEMPO_PREPARAR = 3000; // ms para colocar la mano
+static const unsigned long TIEMPO_MUESTREO = 2000; // ms midiendo cada postura
+static const char* NOMBRES_DEDOS[NUM_SENSORES] = { "indice", "medio", "pulgar" };
+static const char* ESPACIO_NVS = "dedos";
+
+static int umbral[NUM_SENSORES] = { UMBRAL_FLEX_DEFECTO, UMBRAL_FLEX_DEFECTO, UMBRAL_FLEX_DEFECTO };
 
 static unsigned long tiempoInicioSobreUmbral[NUM_SENSORES] = {0, 0, 0};
 static bool publicado[NUM_SENSORES] = {false, false, false};
 static int dedoActivo = -1; // índice del dedo con el turno; -1 = ninguno
 
+static void cargarUmbrales() {
+  Preferences prefs;
+  prefs.begin(ESPACIO_NVS, false);
+  for (int i = 0; i < NUM_SENSORES; i++) {
+    umbral[i] = prefs.getInt(NOMBRES_DEDOS[i], UMBRAL_FLEX_DEFECTO);
+  }
+  prefs.end();
+}
+
 void iniciarDedos() {
   for (int i = 0; i < NUM_SENSORES; i++) {
     pinMode(pines[i], INPUT);
   }
+  cargarUmbrales();
 }
 
 void leerDedos(int valores[]) {
@@ -24,13 +45,62 @@ void leerDedos(int valores[]) {
   }
 }
 
+// Media de cada sensor durante TIEMPO_MUESTREO.
+static void medirDedos(int medias[]) {
+  long suma[NUM_SENSORES] = {0, 0, 0};
+  long muestras = 0;
+  unsigned long fin = millis() + TIEMPO_MUESTREO;
+  while (millis() < fin) {
+    for (int i = 0; i < NUM_SENSORES; i++) suma[i] += analogRead(pines[i]);
+    muestras++;
+    delay(10);
+  }
+  for (int i = 0; i < NUM_SENSORES; i++) medias[i] = muestras ? (int)(suma[i] / muestras) : 0;
+}
+
+void calibrarDedos() {
+  int reposo[NUM_SENSORES], flexion[NUM_SENSORES];
+
+  Serial.println("Calibracion: extiende los tres dedos.");
+  delay(TIEMPO_PREPARAR);
+  Serial.println("Midiendo reposo...");
+  medirDedos(reposo);
+
+  Serial.println("Ahora flexiona los tres dedos al maximo y mantenlos.");
+  delay(TIEMPO_PREPARAR);
+  Serial.println("Midiendo flexion...");
+  medirDedos(flexion);
+
+  Preferences prefs;
+  prefs.begin(ESPACIO_NVS, false);
+  for (int i = 0; i < NUM_SENSORES; i++) {
+    int rango = flexion[i] - reposo[i];
+    Serial.printf("%s: reposo %d, flexion %d", NOMBRES_DEDOS[i], reposo[i], flexion[i]);
+    if (rango < RANGO_MINIMO) {
+      Serial.printf(" -> rango menor de %d, se mantiene el umbral %d\n", RANGO_MINIMO, umbral[i]);
+      continue;
+    }
+    umbral[i] = reposo[i] + (int)(FRACCION_UMBRAL * rango);
+    prefs.putInt(NOMBRES_DEDOS[i], umbral[i]);
+    Serial.printf(" -> umbral %d\n", umbral[i]);
+  }
+  prefs.end();
+
+  // Estado de detección limpio: nada queda a medias tras la calibración.
+  for (int i = 0; i < NUM_SENSORES; i++) {
+    tiempoInicioSobreUmbral[i] = 0;
+    publicado[i] = false;
+  }
+  dedoActivo = -1;
+}
+
 void procesarDedos(const int valores[], int orientacionIndex) {
   // Sin orientación estable todavía no hay fila de palabras que elegir.
   if (orientacionIndex == ORIENTACION_NINGUNA) return;
 
   unsigned long ahora = millis();
   for (int i = 0; i < NUM_SENSORES; i++) {
-    if (valores[i] >= UMBRAL_FLEX) {
+    if (valores[i] >= umbral[i]) {
       if (dedoActivo == -1 || dedoActivo == i) {
         dedoActivo = i;
         if (tiempoInicioSobreUmbral[i] == 0) {
