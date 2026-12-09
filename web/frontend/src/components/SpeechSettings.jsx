@@ -22,8 +22,8 @@ export default function SpeechSettings({ settings, updateSettings }) {
   }
 
   return (
-    <section className="card">
-      <h2 className="label">Voz</h2>
+    <details className="card fold">
+      <summary>Voz</summary>
       <label className="field check">
         <input
           type="checkbox"
@@ -57,6 +57,6 @@ export default function SpeechSettings({ settings, updateSettings }) {
           onChange={(e) => updateSettings({ volume: Number(e.target.value) })}
         />
       </label>
-    </section>
+    </details>
   );
 }

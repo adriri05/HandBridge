@@ -116,6 +116,18 @@ button { touch-action: manipulation; }
 .field.check { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .field select { min-height: 44px; border: 1px solid var(--border); border-radius: 8px; padding: 0 8px; background: var(--card); }
 
+.fold { gap: 0; }
+.fold[open] { gap: 12px; }
+.fold > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 600;
+  list-style-position: inside;
+}
+.fold > summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
 .history { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .history li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); }
 .history time { color: var(--muted); font-variant-numeric: tabular-nums; }
