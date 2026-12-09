@@ -60,11 +60,7 @@ Cada flex sensor va como divisor de tensión: un extremo a alimentación, el otr
 
 Carpeta [schematics/](schematics/) (PNG + proyectos Fritzing en [schematics/Fritzing/](schematics/Fritzing/)):
 
-| Versión | Contenido |
-|---|---|
-| [v0-0-1](schematics/v0-0-1.png) | ESP32-C3 + 3 potenciómetros |
-| [v0-1-0](schematics/v0-1-0.png) | Añade MPU6050 |
-| [v1-0-0](schematics/v1-0-0.png) | Flex sensors + MPU6050 + MAX98357A + altavoz (versión actual) |
+Esquemático actual: [v1-0-0](schematics/v1-0-0.png), con flex sensors, MPU6050, MAX98357A y altavoz.
 
 Pinout de referencia de la placa: [pinout_esp32-c3_super_mini.png](schematics/pinout_esp32-c3_super_mini.png).
 
@@ -83,15 +79,11 @@ hardware/
 │   ├── ble_service.*     # Notificaciones BLE
 │   └── audio/            # wav_*.h: audios WAV embebidos en flash (arrays PROGMEM)
 ├── audios_mp3/           # Audios originales en MP3 (voz TTS)
-├── audio_gen/            # WAV crudos intermedios (adios, hola, si)
 ├── test/                 # Sketches de prueba (setup/loop, vuelcan valores por Serial)
 │   ├── test_flex/        # Lectura de un flex sensor (GPIO0)
 │   └── test_flex_3/      # Lectura CSV de los 3 flex sensores
-├── archive/              # Versiones anteriores del firmware (v0-0-1, v0-0-2, v0-1-0)
 └── schematics/           # Esquemáticos y proyectos Fritzing
 ```
-
-El historial de versiones del firmware está documentado en [../docs/](../docs/) (`v0-0-1.md`, `v0-0-2.md`).
 
 ## Firmware
 

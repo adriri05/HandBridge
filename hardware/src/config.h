@@ -1,7 +1,7 @@
 #pragma once
 #include <Arduino.h>
 
-// Definición de los pines para el ESP32-C3 Mini (según schematics/v0-1-0.png)
+// Definición de los pines para el ESP32-C3 Mini (según schematics/v1-0-0.png)
 const int pinIndice = 1; // GPIO1
 const int pinMedio = 0;  // GPIO0
 const int pinPulgar = 2; // GPIO2
@@ -9,7 +9,7 @@ const int pinPulgar = 2; // GPIO2
 const int NUM_SENSORES = 3;
 const int pines[NUM_SENSORES] = { pinIndice, pinMedio, pinPulgar };
 
-// I2C para el MPU6050 (según schematics/v0-1-0.png)
+// I2C para el MPU6050 (según schematics/v1-0-0.png)
 const int pinSDA = 8; // GPIO8
 const int pinSCL = 9; // GPIO9
 const uint8_t MPU_ADDR = 0x68;
