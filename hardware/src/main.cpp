@@ -7,12 +7,16 @@
 #include "audio_player.h"
 
 unsigned long ultimoEnvio = 0;
+unsigned long ultimoReintentoMPU = 0;
+bool mpuOk = false;
+const unsigned long INTERVALO_REINTENTO_MPU = 2000; // ms
 
 void setup() {
   Serial.begin(115200);
 
   iniciarDedos();
-  iniciarMPU();
+  mpuOk = iniciarMPU();
+  if (!mpuOk) Serial.println("MPU6050: no responde por I2C. Sin orientacion hasta que vuelva.");
   iniciarAudio();
   iniciarBLE();
 }
@@ -35,8 +39,22 @@ void loop() {
   int valores[NUM_SENSORES];
   leerDedos(valores);
 
+  if (!mpuOk) {
+    if (ahora - ultimoReintentoMPU < INTERVALO_REINTENTO_MPU) return;
+    ultimoReintentoMPU = ahora;
+    if (!reintentarMPU()) return;
+    mpuOk = true;
+    Serial.println("MPU6050: recuperado.");
+  }
+
   int16_t ax, ay, az;
-  mpuLeerAccel(ax, ay, az);
+  if (!mpuLeerAccel(ax, ay, az)) {
+    mpuOk = false;
+    ultimoReintentoMPU = ahora;
+    reiniciarOrientacion();
+    Serial.println("MPU6050: fallo de lectura I2C. Sin orientacion hasta que vuelva.");
+    return;
+  }
   float anguloVertical, anguloLateral;
   actualizarAngulosFiltrados(ax, ay, az, anguloVertical, anguloLateral);
 

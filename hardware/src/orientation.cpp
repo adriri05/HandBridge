@@ -44,6 +44,11 @@ bool actualizarOrientacionEstable(int orientacion, unsigned long ahora) {
   return true;
 }
 
+void reiniciarOrientacion() {
+  candidata = ORIENTACION_NINGUNA;
+  estable = ORIENTACION_NINGUNA;
+}
+
 int orientacionEstableIndex() {
   return estable;
 }

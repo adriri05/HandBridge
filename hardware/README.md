@@ -102,13 +102,23 @@ El historial de versiones del firmware está documentado en [../docs/](../docs/)
 
 ### Arranque (`setup`)
 
-1. Despierta el MPU6050 (`PWR_MGMT_1 = 0`).
+1. Despierta el MPU6050 (`PWR_MGMT_1 = 0`). Si no responde por I2C se avisa por Serial y el arranque continúa sin orientación.
 2. **Calibra**: promedia 200 lecturas en reposo y calcula offsets. Hay que **arrancar con la mano plana y quieta** (eje X alineado con la gravedad, ~16384 LSB): esa pose es la referencia de 0°.
 3. Siembra el filtro EMA con una lectura real.
 4. Inicializa I2S (buffer DMA de 32 bloques, ganancia 2.0).
 5. Arranca BLE y empieza a anunciarse como `HandBridge`.
 
 Los pines de los flex sensors se configuran antes del paso 1.
+
+### Fallos del IMU
+
+Cada transacción I2C con el MPU6050 se comprueba (ACK y 6 bytes recibidos). Si falla, por arranque sin sensor o por un cable suelto:
+
+- Se imprime un aviso por Serial una sola vez por fallo.
+- Se olvida la orientación estable y no se clasifica ni se publica ninguna, así que tampoco se dicen palabras.
+- Cada 2 s se reintenta despertar el sensor. Al recuperarse se imprime `MPU6050: recuperado.` y la orientación vuelve cuando se estabiliza otra. Si nunca llegó a calibrar, calibra entonces: hay que tener la mano plana y quieta.
+
+La web conserva la última orientación recibida, porque el protocolo no tiene mensaje para "sin orientación".
 
 ### Audios
 

@@ -12,6 +12,10 @@ const char* nombreOrientacion(int orientacion);
 // `orientacion` acaba de pasar a ser la orientación estable publicada.
 bool actualizarOrientacionEstable(int orientacion, unsigned long ahora);
 
+// Olvida la orientación estable, por ejemplo cuando el IMU deja de responder:
+// hasta que haya datos válidos y se estabilice otra no hay orientación.
+void reiniciarOrientacion();
+
 // Índice de la orientación estable publicada, o ORIENTACION_NINGUNA si todavía
 // no hay ninguna. Es la que muestra la web y la que decide la palabra.
 int orientacionEstableIndex();
