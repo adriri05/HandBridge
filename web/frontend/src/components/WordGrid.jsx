@@ -17,12 +17,12 @@ export default function WordGrid({ orientation, lastWord, onPick }) {
         </thead>
         <tbody>
           {ORIENTATIONS.map((o) => (
-            <tr key={o} className={o === orientation ? "active-row" : ""}>
+            <tr key={o} className={o === orientation ? "active-row" : ""} aria-current={o === orientation ? "true" : undefined}>
               <th scope="row">{o}</th>
               {WORDS[o].map((w) => {
                 const active = lastWord?.word === w;
                 return (
-                  <td key={w} className={active ? "active-cell" : ""}>
+                  <td key={w} className={active ? "active-cell" : ""} aria-current={active ? "true" : undefined}>
                     {onPick ? (
                       <button type="button" className="cell-btn" onClick={() => onPick(w)}>{w}</button>
                     ) : (

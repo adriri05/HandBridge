@@ -14,7 +14,9 @@ export default function App() {
 
   return (
     <main className="app">
-      {!connected && (
+      {connected ? (
+        <h1 className="sr-only">HandBridge</h1>
+      ) : (
         <header>
           <h1>HandBridge</h1>
           <p className="hint">Los gestos del guante, dichos en voz alta.</p>
