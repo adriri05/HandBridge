@@ -6,7 +6,7 @@ React frontend that connects to the glove from the browser, shows each word and 
 
 - Connects with Web Bluetooth (Chrome or Edge, on HTTPS or localhost) and retries up to 5 times if the connection drops.
 - Simulator mode: pick words from the table without a glove.
-- Shows the last word, the current hand orientation and the last 20 words (not persisted).
+- Shows the last word, the current hand orientation and the last 20 words, kept on the device until cleared.
 - Speaks with the browser's speech synthesis. Mute, voice, speed and volume are saved in `localStorage`.
 
 ```
@@ -35,19 +35,3 @@ On a phone, installation and Web Bluetooth need HTTPS. Safari on iOS has no Web 
 | `lib/transports/` | `ble.js` (Web Bluetooth) and `mock.js` (simulator) |
 | `lib/speech.js` | Speech synthesis wrapper |
 | `components/` | UI sections |
-
-## Backend
-
-Skeleton, not used by the frontend. It serves `GET /health` and a WebSocket at `/gesture-stream` that echoes what it receives. Port 3001, or `PORT`.
-
-```
-cd web/backend
-npm install
-npm run dev
-```
-
-## TODO
-
-- [ ] Decide whether the backend is needed (for example, shared history)
-- [ ] If it is: define the REST/WebSocket contract and replace the echo
-- [ ] If multi-user support is needed: authentication
