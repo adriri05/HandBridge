@@ -1,4 +1,5 @@
 import { useGlove } from "./hooks/useGlove.js";
+import { useWakeLock } from "./hooks/useWakeLock.js";
 import ConnectionPanel from "./components/ConnectionPanel.jsx";
 import WordDisplay from "./components/WordDisplay.jsx";
 import WordGrid from "./components/WordGrid.jsx";
@@ -8,6 +9,7 @@ import History from "./components/History.jsx";
 export default function App() {
   const glove = useGlove();
   const simulating = glove.mode === "mock" && glove.status === "connected";
+  useWakeLock(glove.status === "connected");
 
   return (
     <main className="app">
