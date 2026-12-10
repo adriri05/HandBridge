@@ -6,6 +6,7 @@ import WordGrid from "./components/WordGrid.jsx";
 import SpeechSettings from "./components/SpeechSettings.jsx";
 import History from "./components/History.jsx";
 import Calibration from "./components/Calibration.jsx";
+import WordEditor from "./components/WordEditor.jsx";
 
 export default function App() {
   const glove = useGlove();
@@ -28,10 +29,12 @@ export default function App() {
       <ConnectionPanel {...glove} />
       <WordDisplay lastWord={glove.lastWord} />
       <WordGrid
+        words={glove.words}
         orientation={glove.orientation}
         lastWord={glove.lastWord}
         onPick={simulating && !calibrating ? (w) => glove.simulate(`W:${w}`) : undefined}
       />
+      <WordEditor words={glove.words} setWord={glove.setWord} resetWords={glove.resetWords} />
       {connected && <Calibration calibration={glove.calibration} calibrate={glove.calibrate} />}
       <SpeechSettings settings={glove.settings} updateSettings={glove.updateSettings} />
       <History history={glove.history} clearHistory={glove.clearHistory} />

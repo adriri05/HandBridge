@@ -1,8 +1,9 @@
 import { ORIENTATIONS, FINGERS, WORDS } from "../lib/protocol.js";
+import { textFor } from "../lib/words.js";
 
 // Orientation x finger table. Highlights current orientation row and last word.
 // In simulator mode cells are buttons that fire the word.
-export default function WordGrid({ orientation, lastWord, onPick }) {
+export default function WordGrid({ words, orientation, lastWord, onPick }) {
   return (
     <section className="card">
       <h2 className="label">Palabras</h2>
@@ -24,9 +25,9 @@ export default function WordGrid({ orientation, lastWord, onPick }) {
                 return (
                   <td key={w} className={active ? "active-cell" : ""} aria-current={active ? "true" : undefined}>
                     {onPick ? (
-                      <button type="button" className="cell-btn" onClick={() => onPick(w)}>{w}</button>
+                      <button type="button" className="cell-btn" onClick={() => onPick(w)}>{textFor(w, words)}</button>
                     ) : (
-                      w
+                      textFor(w, words)
                     )}
                   </td>
                 );

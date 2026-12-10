@@ -26,7 +26,7 @@ Texto UTF-8, formato `<tipo>:<valor>`, máx. 20 bytes (MTU por defecto).
 
 Al conectarse un cliente nuevo, el guante le reenvía la última `O:` publicada.
 
-`W:` significa "di esta palabra"; `O:` es solo estado para la UI.
+`W:` significa "di esta palabra"; `O:` es solo estado para la UI. La palabra identifica la casilla de la tabla: la web puede mostrar y decir un texto elegido por el usuario en su lugar.
 
 ## Orden de calibrar
 

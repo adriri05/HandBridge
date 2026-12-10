@@ -13,7 +13,7 @@ export default function History({ history, clearHistory }) {
         <ol className="history">
           {history.map((h) => (
             <li key={h.at}>
-              <span>{h.word}</span>
+              <span>{h.text ?? h.word}</span>
               <time dateTime={new Date(h.at).toISOString()}>{new Date(h.at).toLocaleTimeString()}</time>
             </li>
           ))}

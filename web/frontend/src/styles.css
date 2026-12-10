@@ -107,7 +107,9 @@ button.primary { background: var(--accent); color: var(--accent-text); border-co
 .word-display { text-align: center; position: sticky; top: env(safe-area-inset-top); z-index: 1; }
 .word { margin: 0; font-size: clamp(2.5rem, 12vw, 4.5rem); font-weight: 700; min-height: 1.2em; }
 
+.word.long { font-size: 1.75rem; overflow-wrap: anywhere; }
 .grid { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: center; }
+.grid th, .grid td { overflow-wrap: anywhere; }
 .grid th, .grid td { padding: 8px 4px; border-bottom: 1px solid var(--border); }
 .grid thead th { color: var(--muted); font-weight: 600; font-size: 0.875rem; }
 .grid tbody th { text-align: left; }
@@ -133,6 +135,9 @@ button { touch-action: manipulation; }
 .fold > summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 .fold-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; justify-items: start; }
+.words { justify-self: stretch; margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.words legend { padding: 0 0 4px; font-weight: 600; }
+.words input { width: 100%; min-width: 0; min-height: 44px; padding: 0 8px; font: inherit; color: inherit; background: var(--card); border: 1px solid var(--control-border); border-radius: 8px; }
 .step { margin: 0; font-size: 1.5rem; font-weight: 700; }
 .fold .hint, .fold .error { margin: 0; }
 .results td { font-variant-numeric: tabular-nums; }
@@ -150,6 +155,7 @@ button { touch-action: manipulation; }
   .seg button { flex: 1; }
   .word-display { gap: 4px; }
   .word { font-size: clamp(2.25rem, 12vw, 3rem); }
+  .word.long { font-size: 1.5rem; }
 }
 
 /* Let grid tracks shrink below their content (long voice names, sliders). */

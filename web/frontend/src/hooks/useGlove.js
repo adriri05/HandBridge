@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { parseMessage, CALIBRATE_COMMAND } from "../lib/protocol.js";
 import { calibrationReducer, IDLE, TIMEOUT_MS } from "../lib/calibration.js";
+import { sanitizeWords, textFor } from "../lib/words.js";
 import { createBleTransport, bleSupported } from "../lib/transports/ble.js";
 import { createMockTransport } from "../lib/transports/mock.js";
 import { speak, cancelSpeech, unlockSpeech } from "../lib/speech.js";
@@ -9,6 +10,15 @@ const SETTINGS_KEY = "handbridge.speech";
 const DEFAULT_SETTINGS = { muted: false, voiceURI: "", rate: 1, volume: 1 };
 const HISTORY_KEY = "handbridge.history";
 const HISTORY_MAX = 20;
+const WORDS_KEY = "handbridge.words";
+
+function loadWords() {
+  try {
+    return sanitizeWords(JSON.parse(localStorage.getItem(WORDS_KEY) || "{}"));
+  } catch {
+    return {};
+  }
+}
 
 function loadHistory() {
   try {
@@ -43,10 +53,13 @@ export function useGlove() {
   const [history, setHistory] = useState(loadHistory);
   const [settings, setSettings] = useState(loadSettings);
 
+  const [words, setWords] = useState(loadWords);
   const [calibration, dispatchCalibration] = useReducer(calibrationReducer, IDLE);
 
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
+  const wordsRef = useRef(words);
+  wordsRef.current = words;
 
   const mock = useMemo(() => createMockTransport(), []);
   const transport = useMemo(() => (mode === "ble" ? createBleTransport() : mock), [mode, mock]);
@@ -62,9 +75,11 @@ export function useGlove() {
       if (msg.type === "orientation") {
         setOrientation(msg.value);
       } else if (msg.type === "word") {
-        setLastWord({ word: msg.value, at: Date.now() });
-        setHistory((h) => [{ word: msg.value, at: Date.now() }, ...h].slice(0, HISTORY_MAX));
-        speak(msg.value, settingsRef.current);
+        // `text` is what was said then; editing a word later does not rewrite it.
+        const entry = { word: msg.value, text: textFor(msg.value, wordsRef.current), at: Date.now() };
+        setLastWord(entry);
+        setHistory((h) => [entry, ...h].slice(0, HISTORY_MAX));
+        speak(entry.text, settingsRef.current);
       } else {
         dispatchCalibration(msg);
       }
@@ -90,6 +105,20 @@ export function useGlove() {
       /* storage unavailable: ignore */
     }
   }, [history]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(WORDS_KEY, JSON.stringify(words));
+    } catch {
+      /* storage unavailable: ignore */
+    }
+  }, [words]);
+
+  const setWord = useCallback(
+    (word, text) => setWords((w) => sanitizeWords({ ...w, [word]: text })),
+    []
+  );
+  const resetWords = useCallback(() => setWords({}), []);
 
   const clearHistory = useCallback(() => setHistory([]), []);
 
@@ -136,6 +165,7 @@ export function useGlove() {
     mode, setMode, status, error, orientation, lastWord, history, clearHistory,
     settings, updateSettings, connect, disconnect, simulate,
     calibration, calibrate,
+    words, setWord, resetWords,
     bleSupported,
   };
 }
