@@ -79,6 +79,7 @@ hardware/
 │   ├── ble_service.*     # Notificaciones BLE
 │   └── audio/            # wav_*.h: audios WAV embebidos en flash (arrays PROGMEM)
 ├── audios_mp3/           # Audios originales en MP3 (voz TTS)
+├── scripts/              # generar_audios.py: MP3 -> wav_*.h
 ├── test/                 # Sketches de prueba (setup/loop, vuelcan valores por Serial)
 │   ├── test_flex/        # Lectura de un flex sensor (GPIO0)
 │   └── test_flex_3/      # Lectura CSV de los 3 flex sensores
@@ -114,7 +115,16 @@ La web conserva la última orientación recibida, porque el protocolo no tiene m
 
 ### Audios
 
-Los 12 audios (voz TTS, WAV mono 16 bit, 16 kHz) están embebidos en flash como arrays `PROGMEM` en [src/audio/](src/audio/) (~0,4 MB en total), sin SD ni filesystem. Los originales están en [audios_mp3/](audios_mp3/). Para añadir o cambiar una palabra hay que convertir el audio a WAV, generar su `wav_*.h` (`WAV_X[]` y `WAV_X_len`) y actualizar las tablas `AUDIOS`, `AUDIOS_LEN` y `PALABRAS` de [src/audio_player.cpp](src/audio_player.cpp), además de la tabla `WORDS` de la web. El script de conversión no está en el repo.
+Los 12 audios (voz TTS, WAV mono 16 bit, 16 kHz) están embebidos en flash como arrays `PROGMEM` en [src/audio/](src/audio/) (~0,4 MB en total), sin SD ni filesystem. Los originales están en [audios_mp3/](audios_mp3/). 
+Los `wav_*.h` se generan con [scripts/generar_audios.py](scripts/generar_audios.py) (Python 3 y `ffmpeg` en el PATH):
+
+```
+python hardware/scripts/generar_audios.py
+```
+
+Convierte todos los MP3 de `audios_mp3/` y sobrescribe sus cabeceras. El nombre sale del MP3, en minúsculas y sin tildes: `Baño.mp3` genera `wav_bano.h`, con `WAV_BANO[]` y `WAV_BANO_len`. Otra versión de `ffmpeg` puede cambiar algunos bytes aunque el audio sea el mismo.
+
+Para cambiar el audio de una palabra basta con sustituir su MP3 y ejecutar el script. Para añadir o renombrar una palabra hay que actualizar además los `#include` y las tablas `AUDIOS`, `AUDIOS_LEN` y `PALABRAS` de [src/audio_player.cpp](src/audio_player.cpp), y la tabla `WORDS` de la web.
 
 ### Compilar y flashear
 
@@ -160,6 +170,6 @@ Ver [test/README.md](test/README.md).
 - [x] BLE según [../docs/gesture-protocol.md](../docs/gesture-protocol.md)
 - [x] Altavoz del guante silenciado mientras haya un cliente BLE conectado
 - [ ] Alimentación por batería (LiPo + cargador) y reporte de nivel
-- [ ] Añadir el script de generación de `wav_*.h` al repo
+- [x] Añadir el script de generación de `wav_*.h` al repo
 - [x] Actualizar [test/README.md](test/README.md)
 - [x] Unificar el orden de pines índice/medio entre `test_flex_3` y `config.h`
