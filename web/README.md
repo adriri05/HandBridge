@@ -6,6 +6,7 @@ React frontend that connects to the glove from the browser, shows each word and 
 
 - Connects with Web Bluetooth (Chrome or Edge, on HTTPS or localhost) and retries up to 5 times if the connection drops.
 - Simulator mode: pick words from the table without a glove.
+- Calibrates the three flex sensors over Bluetooth, step by step, and shows the result for each finger. The simulator plays a sample run.
 - Shows the last word, the current hand orientation and the last 20 words, kept on the device until cleared.
 - Speaks with the browser's speech synthesis. Mute, voice, speed and volume are saved in `localStorage`.
 
@@ -13,7 +14,7 @@ React frontend that connects to the glove from the browser, shows each word and 
 cd web/frontend
 npm install
 npm run dev       # Vite dev server
-npm test          # protocol parser tests (Vitest)
+npm test          # protocol and calibration tests (Vitest)
 npm run build
 ```
 
@@ -32,6 +33,7 @@ On a phone, installation and Web Bluetooth need HTTPS. Safari on iOS has no Web 
 |---|---|
 | `hooks/useGlove.js` | Connects transport, parser and speech |
 | `lib/protocol.js` | BLE UUIDs, word table, message parser |
+| `lib/calibration.js` | Calibration state, driven by the glove's messages |
 | `lib/transports/` | `ble.js` (Web Bluetooth) and `mock.js` (simulator) |
 | `lib/speech.js` | Speech synthesis wrapper |
 | `components/` | UI sections |

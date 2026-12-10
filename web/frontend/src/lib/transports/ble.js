@@ -71,6 +71,13 @@ export function createBleTransport() {
       if (device?.gatt?.connected) device.gatt.disconnect();
       else statusCb("disconnected");
     },
+    async write(text) {
+      if (!characteristic) throw new Error("El guante no está conectado.");
+      if (!characteristic.properties.write) {
+        throw new Error("Este guante no admite calibrar desde la web. Actualiza su firmware.");
+      }
+      await characteristic.writeValueWithResponse(new TextEncoder().encode(text));
+    },
     onMessage(cb) {
       messageCb = cb;
     },

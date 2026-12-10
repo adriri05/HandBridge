@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { parseMessage } from "../lib/protocol.js";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { parseMessage, CALIBRATE_COMMAND } from "../lib/protocol.js";
+import { calibrationReducer, IDLE, TIMEOUT_MS } from "../lib/calibration.js";
 import { createBleTransport, bleSupported } from "../lib/transports/ble.js";
 import { createMockTransport } from "../lib/transports/mock.js";
 import { speak, cancelSpeech, unlockSpeech } from "../lib/speech.js";
@@ -42,6 +43,8 @@ export function useGlove() {
   const [history, setHistory] = useState(loadHistory);
   const [settings, setSettings] = useState(loadSettings);
 
+  const [calibration, dispatchCalibration] = useReducer(calibrationReducer, IDLE);
+
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
 
@@ -49,16 +52,21 @@ export function useGlove() {
   const transport = useMemo(() => (mode === "ble" ? createBleTransport() : mock), [mode, mock]);
 
   useEffect(() => {
-    transport.onStatus(setStatus);
+    transport.onStatus((next) => {
+      setStatus(next);
+      if (next !== "connected") dispatchCalibration({ type: "reset" });
+    });
     transport.onMessage((text) => {
       const msg = parseMessage(text);
       if (!msg) return;
       if (msg.type === "orientation") {
         setOrientation(msg.value);
-      } else {
+      } else if (msg.type === "word") {
         setLastWord({ word: msg.value, at: Date.now() });
         setHistory((h) => [{ word: msg.value, at: Date.now() }, ...h].slice(0, HISTORY_MAX));
         speak(msg.value, settingsRef.current);
+      } else {
+        dispatchCalibration(msg);
       }
     });
     return () => {
@@ -97,6 +105,28 @@ export function useGlove() {
 
   const disconnect = useCallback(() => transport.disconnect(), [transport]);
 
+  const calibrate = useCallback(async () => {
+    dispatchCalibration({ type: "request" });
+    try {
+      await transport.write(CALIBRATE_COMMAND);
+    } catch (err) {
+      dispatchCalibration({ type: "fail", error: err.message || String(err) });
+    }
+  }, [transport]);
+
+  // Every message from the glove changes `calibration`, which restarts the timer.
+  useEffect(() => {
+    if (calibration.phase !== "running") return;
+    const timer = setTimeout(
+      () => dispatchCalibration({
+        type: "fail",
+        error: "El guante dejó de responder. Vuelve a calibrar.",
+      }),
+      TIMEOUT_MS
+    );
+    return () => clearTimeout(timer);
+  }, [calibration]);
+
   // Simulator only.
   const simulate = useCallback((line) => mock.emit(line), [mock]);
 
@@ -105,6 +135,7 @@ export function useGlove() {
   return {
     mode, setMode, status, error, orientation, lastWord, history, clearHistory,
     settings, updateSettings, connect, disconnect, simulate,
+    calibration, calibrate,
     bleSupported,
   };
 }

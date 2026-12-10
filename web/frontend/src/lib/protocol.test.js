@@ -11,6 +11,16 @@ describe("parseMessage", () => {
     expect(parseMessage("O:Arriba")).toEqual({ type: "orientation", value: "Arriba" });
   });
 
+  it("parses calibration steps and results", () => {
+    expect(parseMessage("C:flexionar")).toEqual({ type: "calibration", value: "flexionar" });
+    expect(parseMessage("R:2,4095,4095,4095,0")).toEqual({
+      type: "calibrationResult", finger: 2, rest: 4095, flex: 4095, threshold: 4095, ok: false,
+    });
+    expect(parseMessage("C:start")).toBeNull();
+    expect(parseMessage("R:3,1,2,3,1")).toBeNull();
+    expect(parseMessage("R:0,1,2,3")).toBeNull();
+  });
+
   it("tolerates trailing whitespace/newline", () => {
     expect(parseMessage("W:Si\r\n")).toEqual({ type: "word", value: "Si" });
   });

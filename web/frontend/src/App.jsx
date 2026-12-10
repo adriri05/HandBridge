@@ -5,11 +5,13 @@ import WordDisplay from "./components/WordDisplay.jsx";
 import WordGrid from "./components/WordGrid.jsx";
 import SpeechSettings from "./components/SpeechSettings.jsx";
 import History from "./components/History.jsx";
+import Calibration from "./components/Calibration.jsx";
 
 export default function App() {
   const glove = useGlove();
   const connected = glove.status === "connected";
   const simulating = glove.mode === "mock" && connected;
+  const calibrating = glove.calibration.phase === "running";
   useWakeLock(connected);
 
   return (
@@ -28,8 +30,9 @@ export default function App() {
       <WordGrid
         orientation={glove.orientation}
         lastWord={glove.lastWord}
-        onPick={simulating ? (w) => glove.simulate(`W:${w}`) : undefined}
+        onPick={simulating && !calibrating ? (w) => glove.simulate(`W:${w}`) : undefined}
       />
+      {connected && <Calibration calibration={glove.calibration} calibrate={glove.calibrate} />}
       <SpeechSettings settings={glove.settings} updateSettings={glove.updateSettings} />
       <History history={glove.history} clearHistory={glove.clearHistory} />
     </main>

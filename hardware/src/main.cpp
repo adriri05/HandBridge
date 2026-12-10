@@ -28,6 +28,11 @@ void loop() {
     if (c == 'c' || c == 'C') calibrarDedos();
     while (Serial.available() > 0) Serial.read();
   }
+  // La web la pide por BLE con "C:start".
+  if (bleHayPeticionCalibracion()) {
+    calibrarDedos();
+    bleDescartarPeticionCalibracion();
+  }
 
   actualizarAudio();
   actualizarBLE(orientacionEstable());

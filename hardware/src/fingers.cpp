@@ -62,13 +62,17 @@ void calibrarDedos() {
   int reposo[NUM_SENSORES], flexion[NUM_SENSORES];
 
   Serial.println("Calibracion: extiende los tres dedos.");
+  notificarBLE('C', "extender");
   delay(TIEMPO_PREPARAR);
   Serial.println("Midiendo reposo...");
+  notificarBLE('C', "midiendo");
   medirDedos(reposo);
 
   Serial.println("Ahora flexiona los tres dedos al maximo y mantenlos.");
+  notificarBLE('C', "flexionar");
   delay(TIEMPO_PREPARAR);
   Serial.println("Midiendo flexion...");
+  notificarBLE('C', "midiendo");
   medirDedos(flexion);
 
   Preferences prefs;
@@ -76,20 +80,28 @@ void calibrarDedos() {
   for (int i = 0; i < NUM_SENSORES; i++) {
     int rango = flexion[i] - reposo[i];
     Serial.printf("%s: reposo %d, flexion %d", NOMBRES_DEDOS[i], reposo[i], flexion[i]);
-    if (rango < RANGO_MINIMO) {
+    bool valido = rango >= RANGO_MINIMO;
+    if (valido) {
+      umbral[i] = reposo[i] + (int)(FRACCION_UMBRAL * rango);
+      prefs.putInt(NOMBRES_DEDOS[i], umbral[i]);
+      Serial.printf(" -> umbral %d\n", umbral[i]);
+    } else {
       Serial.printf(" -> rango menor de %d, se mantiene el umbral %d\n", RANGO_MINIMO, umbral[i]);
-      continue;
     }
-    umbral[i] = reposo[i] + (int)(FRACCION_UMBRAL * rango);
-    prefs.putInt(NOMBRES_DEDOS[i], umbral[i]);
-    Serial.printf(" -> umbral %d\n", umbral[i]);
+    // "R:<dedo>,<reposo>,<flexion>,<umbral>,<1|0>": 20 bytes como mucho.
+    char resultado[20];
+    snprintf(resultado, sizeof(resultado), "%d,%d,%d,%d,%d",
+             i, reposo[i], flexion[i], umbral[i], valido ? 1 : 0);
+    notificarBLE('R', resultado);
   }
   prefs.end();
+  notificarBLE('C', "fin");
 
-  // Estado de detección limpio: nada queda a medias tras la calibración.
+  // Estado de detección limpio. Marcados como publicados para que los dedos que
+  // sigan flexionados no digan una palabra: hay que soltarlos antes.
   for (int i = 0; i < NUM_SENSORES; i++) {
     tiempoInicioSobreUmbral[i] = 0;
-    publicado[i] = false;
+    publicado[i] = true;
   }
   dedoActivo = -1;
 }

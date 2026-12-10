@@ -137,13 +137,13 @@ pio device monitor       # monitor serie (115200)
 
 ### Calibración de los dedos
 
-Cada flex sensor tiene su propio umbral. Para calibrarlos, con el guante conectado por USB y el monitor serie abierto (`pio device monitor`), envía la letra `c`:
+Cada flex sensor tiene su propio umbral. Para calibrarlos, pulsa **Calibrar dedos** en la [web](../web/README.md) conectada por Bluetooth, o envía la letra `c` por el monitor serie (`pio device monitor`) con el guante conectado por USB:
 
 1. Extiende los tres dedos durante 3 s y mantenlos 2 s mientras mide el reposo.
 2. Flexiona los tres al máximo durante 3 s y mantenlos 2 s mientras mide la flexión.
-3. Por cada dedo se imprime reposo, flexión y umbral. El umbral queda al 60 % del rango entre reposo y flexión.
+3. Por cada dedo se informa reposo, flexión y umbral, por Serial y por BLE. El umbral queda al 60 % del rango entre reposo y flexión.
 
-Los umbrales se guardan en la flash (NVS, espacio `dedos`) y sobreviven a los reinicios. Si la diferencia entre reposo y flexión de un dedo es menor de 300, ese dedo conserva su umbral anterior y se avisa por Serial. Mientras dura la calibración el guante no lee sensores ni dice palabras.
+Los umbrales se guardan en la flash (NVS, espacio `dedos`) y sobreviven a los reinicios. Si la diferencia entre reposo y flexión de un dedo es menor de 300, ese dedo conserva su umbral anterior y se avisa por Serial. Mientras dura la calibración el guante no lee sensores ni dice palabras. Al terminar, los dedos que sigan flexionados no dicen palabra hasta soltarlos.
 
 ### Tests
 
@@ -159,7 +159,7 @@ Ver [test/README.md](test/README.md).
 ## Limitaciones conocidas
 
 - Umbrales de orientación (±10° vertical, -35° lateral) fijados a mano. Los de los flex sensors se calibran por dedo, pero no hay forma de borrar la calibración guardada salvo recalibrar o borrar la flash.
-- BLE solo envía (notify), no recibe. Con un cliente BLE conectado el altavoz del guante calla y habla la web; al desconectarse vuelve a sonar.
+- Por BLE solo se recibe la orden de calibrar, sin autenticación (ver [protocolo](../docs/gesture-protocol.md)). Con un cliente BLE conectado el altavoz del guante calla y habla la web; al desconectarse vuelve a sonar.
 - Sin gestión de batería ni modos de bajo consumo.
 
 ## TODO

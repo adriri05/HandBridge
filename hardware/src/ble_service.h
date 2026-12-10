@@ -1,7 +1,8 @@
 #pragma once
 
-// BLE (NimBLE): una característica NOTIFY que envía texto UTF-8 a la web.
-// Protocolo (ver docs/gesture-protocol.md): "W:<palabra>" y "O:<orientacion>".
+// BLE (NimBLE): una característica NOTIFY + WRITE con texto UTF-8.
+// Protocolo (ver docs/gesture-protocol.md): envía "W:<palabra>", "O:<orientacion>",
+// "C:<paso>" y "R:<resultado>"; recibe "C:start".
 // Los UUID deben coincidir con web/frontend/src/lib/protocol.js.
 
 void iniciarBLE();
@@ -11,6 +12,12 @@ void notificarBLE(char tipo, const char* valor);
 
 // true si hay un cliente BLE conectado.
 bool bleHayCliente();
+
+// true una vez por cada petición de calibración recibida desde el cliente.
+bool bleHayPeticionCalibracion();
+
+// Olvida las peticiones llegadas mientras se calibraba.
+void bleDescartarPeticionCalibracion();
 
 // Mantiene el anuncio activo y, al conectarse un cliente nuevo, le envía la
 // orientación actual (ignorada si es nullptr o vacía).

@@ -6,7 +6,7 @@ void iniciarDedos();
 // Lee los sensores de flexión en `valores` (NUM_SENSORES elementos).
 void leerDedos(int valores[]);
 
-// Calibración guiada por Serial (bloqueante, unos 10 s): mide cada sensor con
+// Calibración guiada (bloqueante, unos 10 s), informada por Serial y BLE: mide cada sensor con
 // los dedos extendidos y flexionados, calcula un umbral por dedo y lo guarda en
 // la flash (NVS), de modo que sobrevive a los reinicios. Un dedo cuyo rango sea
 // demasiado pequeño conserva su umbral anterior.
