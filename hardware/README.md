@@ -33,7 +33,7 @@ Cada palabra se elige con **orientación de la mano × dedo flexionado** (4 × 3
 |---|---|---|
 | ESP32-C3 Super Mini | 1 | Placa de desarrollo (`esp32-c3-devkitm-1` en PlatformIO) |
 | Sensor flex | 3 | Índice, medio y pulgar |
-| Resistencias | 3 | Divisor de tensión de cada flex sensor (valor por confirmar en el esquemático) |
+| Resistencias | 3 | 4,7 kΩ, divisor de tensión de cada flex sensor |
 | MPU6050 (GY-521) | 1 | IMU, I2C, dirección `0x68`, en el dorso de la mano |
 | MAX98357A (I2S amp) | 1 | Amplificador I2S |
 | Altavoz | 1 | Conectado a la salida del MAX98357A |
@@ -54,7 +54,7 @@ Definido en [src/config.h](src/config.h):
 | I2S LRC (WS) | 6 |
 | I2S DIN | 7 |
 
-Cada flex sensor va como divisor de tensión: un extremo a alimentación, el otro al pin ADC con una resistencia a GND.
+Cada flex sensor va como divisor de tensión: un extremo a alimentación, el otro al pin ADC con una resistencia de 4,7 kΩ a GND.
 
 ### Esquemáticos
 
@@ -164,7 +164,7 @@ Ver [test/README.md](test/README.md).
 
 ## TODO
 
-- [ ] Confirmar valor de las resistencias de los flex sensors y actualizar la tabla de partes
+- [x] Confirmar valor de las resistencias de los flex sensors y actualizar la tabla de partes
 - [x] Calibrar rangos ADC de cada flex sensor (en vez de un umbral fijo)
 - [x] Quitar `delay(500)` y hacer la reproducción de audio no bloqueante
 - [x] BLE según [../docs/gesture-protocol.md](../docs/gesture-protocol.md)
