@@ -56,6 +56,21 @@ Definido en [src/config.h](src/config.h):
 
 Cada flex sensor va como divisor de tensión: un extremo a alimentación, el otro al pin ADC con una resistencia de 4,7 kΩ a GND.
 
+### Consumo
+
+Corriente total a 5 V, medida con una fuente de laboratorio conectada a `Vin` y `GND` del amplificador, con el USB desenchufado.
+
+| Estado | Corriente |
+|---|---|
+| Reposo tras arrancar | 102 mA |
+| Reproduciendo audio | picos de unos 200 mA |
+| Reposo después de sonar | 104 mA |
+| Web conectada por BLE | 102 mA |
+
+El valor al reproducir es el pico visto en la pantalla de la fuente, el pico real puede ser mayor. Los tres flex suman como mucho 1,9 mA (calculado con la tensión en sus resistencias).
+
+Autonomía estimada con un 95 % del tiempo en reposo, un 5 % sonando y un 85 % de eficiencia de conversión: unas 6 h con una LiPo de 1000 mAh (3,7 V) y unas 11,5 h con una de 2000 mAh.
+
 ### Esquemáticos
 
 Carpeta [schematics/](schematics/) (PNG + proyectos Fritzing en [schematics/Fritzing/](schematics/Fritzing/)):
