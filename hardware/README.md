@@ -59,7 +59,7 @@ Cada flex sensor va como divisor de tensión: un extremo a alimentación, el otr
 
 ### Nivel de batería
 
-Sin montar todavía. El divisor son dos resistencias de 220 kΩ en serie entre el positivo de la LiPo (antes del elevador a 5 V) y `GND`, con el punto medio a GPIO3 y un condensador de 100 nF de ese punto a `GND`. Gasta unos 10 µA.
+Sin montar todavía. Piezas, conexiones y pasos en [bateria.md](bateria.md). El divisor son dos resistencias de 220 kΩ entre la entrada del elevador (después del interruptor) y `GND`, con el punto medio a GPIO3 y un condensador de 100 nF de ese punto a `GND`.
 
 Al montarlo, poner `BATERIA_CONECTADA = true` en [src/config.h](src/config.h). El firmware mide cada 5 s, lo imprime por Serial y lo envía por BLE. El porcentaje sale de una curva aproximada de LiPo, en pasos de 5, y marca de más mientras carga. Con `false` no se envía nada y la web no muestra batería.
 
@@ -83,6 +83,8 @@ Autonomía estimada con un 95 % del tiempo en reposo, un 5 % sonando (contado al
 Carpeta [schematics/](schematics/) (PNG + proyectos Fritzing en [schematics/Fritzing/](schematics/Fritzing/)):
 
 Esquemático actual: [v1-0-0](schematics/v1-0-0.png), con flex sensors, MPU6050, MAX98357A y altavoz.
+
+Alimentación por batería (sin montar): [bateria.svg](schematics/bateria.svg), explicado en [bateria.md](bateria.md).
 
 Pinout de referencia de la placa: [pinout_esp32-c3_super_mini.png](schematics/pinout_esp32-c3_super_mini.png).
 
