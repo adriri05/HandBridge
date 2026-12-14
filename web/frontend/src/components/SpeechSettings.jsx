@@ -1,25 +1,11 @@
-import { useEffect, useState } from "react";
-import { getSpanishVoices, speechSupported } from "../lib/speech.js";
+import { useSyncExternalStore } from "react";
+import {
+  PIPER_VOICES, getPiperState, loadVoice, resolveVoice, subscribePiper,
+} from "../lib/piper.js";
 
 export default function SpeechSettings({ settings, updateSettings }) {
-  const [voices, setVoices] = useState([]);
-
-  useEffect(() => {
-    if (!speechSupported) return;
-    const load = () => setVoices(getSpanishVoices());
-    load();
-    window.speechSynthesis.addEventListener("voiceschanged", load);
-    return () => window.speechSynthesis.removeEventListener("voiceschanged", load);
-  }, []);
-
-  if (!speechSupported) {
-    return (
-      <section className="card">
-        <h2 className="label">Voz</h2>
-        <p className="error">Este navegador no soporta síntesis de voz.</p>
-      </section>
-    );
-  }
+  const piper = useSyncExternalStore(subscribePiper, getPiperState);
+  const voice = resolveVoice(settings.voice);
 
   return (
     <details className="card fold">
@@ -34,13 +20,44 @@ export default function SpeechSettings({ settings, updateSettings }) {
       </label>
       <label className="field">
         Voz
-        <select value={settings.voiceURI} onChange={(e) => updateSettings({ voiceURI: e.target.value })}>
-          <option value="">Predeterminada (es-ES)</option>
-          {voices.map((v) => (
-            <option key={v.voiceURI} value={v.voiceURI}>{v.name} ({v.lang})</option>
+        <select
+          value={voice}
+          onChange={(e) => {
+            updateSettings({ voice: e.target.value });
+            loadVoice(e.target.value);
+          }}
+        >
+          {PIPER_VOICES.map((v) => (
+            <option key={v.id} value={v.id}>{v.label}</option>
           ))}
         </select>
       </label>
+      {voice.startsWith("es_ES-sharvard") && (
+        // Required by the voice's license (CC BY 3.0).
+        <p className="hint">
+          Voz creada con{" "}
+          <a href="https://datashare.ed.ac.uk/handle/10283/574" target="_blank" rel="noreferrer">
+            The Sharvard Corpus
+          </a>{" "}
+          de Aubanel, García Lecumberri y Cooke,{" "}
+          <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">
+            CC BY 3.0
+          </a>
+        </p>
+      )}
+      {piper.status === "loading" && (
+        <p className="hint" role="status">
+          {piper.progress === null ? "Cargando voz" : `Descargando voz: ${piper.progress} %`}.
+          Mientras tanto suena la voz del navegador.
+        </p>
+      )}
+      {piper.status === "error" && (
+        <p className="error" role="alert">
+          No se pudo cargar la voz. Comprueba la conexión y vuelve a intentarlo. Mientras tanto
+          suena la voz del navegador.{" "}
+          <button type="button" onClick={() => loadVoice(voice)}>Reintentar descarga</button>
+        </p>
+      )}
       <label className="field">
         Velocidad {settings.rate.toFixed(1)}×
         <input

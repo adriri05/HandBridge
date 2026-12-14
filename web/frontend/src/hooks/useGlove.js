@@ -1,13 +1,16 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { parseMessage, CALIBRATE_COMMAND } from "../lib/protocol.js";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
+import { parseMessage, CALIBRATE_COMMAND, WORDS } from "../lib/protocol.js";
 import { calibrationReducer, IDLE, TIMEOUT_MS } from "../lib/calibration.js";
 import { sanitizeWords, textFor } from "../lib/words.js";
 import { createBleTransport, bleSupported } from "../lib/transports/ble.js";
 import { createMockTransport } from "../lib/transports/mock.js";
 import { speak, cancelSpeech, unlockSpeech } from "../lib/speech.js";
+import {
+  getPiperState, loadVoice, prepare, resolveVoice, subscribePiper,
+} from "../lib/piper.js";
 
 const SETTINGS_KEY = "handbridge.speech";
-const DEFAULT_SETTINGS = { muted: false, voiceURI: "", rate: 1, volume: 1 };
+const DEFAULT_SETTINGS = { muted: false, voice: "", rate: 1, volume: 1 };
 const HISTORY_KEY = "handbridge.history";
 const HISTORY_MAX = 20;
 const WORDS_KEY = "handbridge.words";
@@ -60,6 +63,13 @@ export function useGlove() {
   settingsRef.current = settings;
   const wordsRef = useRef(words);
   wordsRef.current = words;
+
+  // Once the voice is ready, generate the 12 words so gestures are spoken at once.
+  const piper = useSyncExternalStore(subscribePiper, getPiperState);
+  useEffect(() => {
+    if (piper.status !== "ready") return;
+    prepare(Object.values(WORDS).flat().map((w) => textFor(w, words)));
+  }, [piper.status, piper.voiceId, words]);
 
   const mock = useMemo(() => createMockTransport(), []);
   const transport = useMemo(() => (mode === "ble" ? createBleTransport() : mock), [mode, mock]);
@@ -125,6 +135,7 @@ export function useGlove() {
   const connect = useCallback(async () => {
     setError("");
     unlockSpeech();
+    loadVoice(resolveVoice(settingsRef.current.voice));
     try {
       await transport.connect();
     } catch (err) {

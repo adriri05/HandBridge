@@ -1,6 +1,12 @@
 // Offline support. Network first, so a new deploy shows up on the next load;
 // the cache is only the fallback.
 const CACHE = "handbridge-v1";
+// Speech runtime loaded from CDNs. The URLs carry a version, so cache first.
+const VOICE_CACHE = "handbridge-voice-v1";
+const VOICE_RUNTIME = [
+  "https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/",
+  "https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(precache().then(() => self.skipWaiting()));
@@ -20,13 +26,17 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== VOICE_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
+  if (request.method === "GET" && VOICE_RUNTIME.some((prefix) => request.url.startsWith(prefix))) {
+    event.respondWith(cacheFirst(event));
+    return;
+  }
   if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
   event.respondWith(
     fetch(request)
@@ -45,3 +55,12 @@ self.addEventListener("fetch", (event) => {
       })
   );
 });
+
+async function cacheFirst(event) {
+  const cache = await caches.open(VOICE_CACHE);
+  const cached = await cache.match(event.request, { ignoreVary: true });
+  if (cached) return cached;
+  const response = await fetch(event.request);
+  if (response.ok) event.waitUntil(cache.put(event.request, response.clone()));
+  return response;
+}
