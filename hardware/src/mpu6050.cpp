@@ -71,7 +71,10 @@ bool mpuLeerAccel(int16_t &ax, int16_t &ay, int16_t &az) {
 }
 
 bool reintentarMPU() {
-  if (!mpuEscribirRegistro(0x6B, 0x00)) return false; // PWR_MGMT_1: despierta el MPU6050
+  // PWR_MGMT_1: despierta el MPU6050 con el sensor de temperatura apagado.
+  if (!mpuEscribirRegistro(0x6B, 0x08)) return false;
+  // PWR_MGMT_2: giroscopio en standby, solo se usa el acelerómetro.
+  if (!mpuEscribirRegistro(0x6C, 0x07)) return false;
 
   delay(100); // margen tras despertar antes de calibrar
   // La calibración solo se hace una vez; tras una reconexión se conservan los offsets.

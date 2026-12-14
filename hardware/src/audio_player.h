@@ -14,5 +14,8 @@ void reproducirPalabra(int orientacion, int dedo);
 // esperas largas entre llamadas, o la reproducción se corta.
 void actualizarAudio();
 
+// true mientras suena una palabra.
+bool audioSonando();
+
 // Texto de la palabra asociada a (orientacion, dedo), para log y BLE.
 const char* palabraDe(int orientacion, int dedo);

@@ -60,6 +60,10 @@ void actualizarAudio() {
   if (generadorAudio.isRunning() && !generadorAudio.loop()) generadorAudio.stop();
 }
 
+bool audioSonando() {
+  return generadorAudio.isRunning();
+}
+
 const char* palabraDe(int orientacion, int dedo) {
   return PALABRAS[orientacion][dedo];
 }

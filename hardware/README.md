@@ -15,7 +15,7 @@ Cada palabra se elige con **orientación de la mano × dedo flexionado** (4 × 3
 | Abajo | No | Frío | Adiós |
 | Lateral | Beber | Baño | Comer |
 
-1. **Orientación** — el MPU6050 se lee cada 50 ms. Se filtra el acelerómetro con una media móvil exponencial (`ALPHA_FILTRO_IMU = 0.2`) y se calculan dos ángulos:
+1. **Orientación** — el MPU6050 (solo acelerómetro) se lee cada 50 ms. Se filtra el acelerómetro con una media móvil exponencial (`ALPHA_FILTRO_IMU = 0.2`) y se calculan dos ángulos:
    - `anguloVertical = atan2(ay, ax)`: 0° = mano plana, positivo = arriba, negativo = abajo.
    - `anguloLateral = atan2(az, ax)`: se vuelve muy negativo al girar la mano de canto.
 2. **Clasificación** (por prioridad):
@@ -58,18 +58,18 @@ Cada flex sensor va como divisor de tensión: un extremo a alimentación, el otr
 
 ### Consumo
 
-Corriente total a 5 V, medida con una fuente de laboratorio conectada a `Vin` y `GND` del amplificador, con el USB desenchufado.
+Corriente total a 5 V, medida con una fuente de laboratorio conectada a `Vin` y `GND` del amplificador, con el USB desenchufado. "Antes" es sin los cambios de [bajo consumo](#bajo-consumo).
 
-| Estado | Corriente |
-|---|---|
-| Reposo tras arrancar | 102 mA |
-| Reproduciendo audio | picos de unos 200 mA |
-| Reposo después de sonar | 104 mA |
-| Web conectada por BLE | 102 mA |
+| Estado | Antes | Ahora |
+|---|---|---|
+| Reposo tras arrancar | 102 mA | 87 mA |
+| Reproduciendo audio | picos de unos 200 mA | picos de hasta 255 mA |
+| Reposo después de sonar | 104 mA | 88 mA |
+| Web conectada por BLE | 102 mA | 88 mA |
 
-El valor al reproducir es el pico visto en la pantalla de la fuente, el pico real puede ser mayor. Los tres flex suman como mucho 1,9 mA (calculado con la tensión en sus resistencias).
+Los valores al reproducir son el pico visto en la pantalla de la fuente, varían de una vez a otra y el pico real puede ser mayor. Los tres flex suman como mucho 1,9 mA (calculado con la tensión en sus resistencias).
 
-Autonomía estimada con un 95 % del tiempo en reposo, un 5 % sonando y un 85 % de eficiencia de conversión: unas 6 h con una LiPo de 1000 mAh (3,7 V) y unas 11,5 h con una de 2000 mAh.
+Autonomía estimada con un 95 % del tiempo en reposo, un 5 % sonando (contado al valor de pico) y un 85 % de eficiencia de conversión: unas 6,5 h con una LiPo de 1000 mAh (3,7 V) y unas 13 h con una de 2000 mAh.
 
 ### Esquemáticos
 
@@ -116,7 +116,16 @@ hardware/
 4. Inicializa I2S (buffer DMA de 32 bloques, ganancia 2.0).
 5. Arranca BLE y empieza a anunciarse como `HandBridge`.
 
-Los pines de los flex sensors se configuran antes del paso 1.
+Antes del paso 1 se baja la CPU a 80 MHz y se configuran los pines de los flex sensors.
+
+### Bajo consumo
+
+- CPU a 80 MHz, el mínimo con el que funciona BLE.
+- Sin audio, `loop()` duerme hasta la siguiente lectura (cada 50 ms).
+- Giroscopio y sensor de temperatura del MPU6050 apagados.
+- El driver I2S solo está instalado mientras suena una palabra (lo hace ESP8266Audio).
+
+El SDK de Arduino trae desactivados el modem sleep de BLE y el light sleep (`CONFIG_BT_CTRL_MODEM_SLEEP`, `CONFIG_PM_ENABLE`), así que la radio no duerme.
 
 ### Fallos del IMU
 
@@ -175,7 +184,7 @@ Ver [test/README.md](test/README.md).
 
 - Umbrales de orientación (±10° vertical, -35° lateral) fijados a mano. Los de los flex sensors se calibran por dedo, pero no hay forma de borrar la calibración guardada salvo recalibrar o borrar la flash.
 - Por BLE solo se recibe la orden de calibrar, sin autenticación (ver [protocolo](../docs/gesture-protocol.md)). Con un cliente BLE conectado el altavoz del guante calla y habla la web; al desconectarse vuelve a sonar.
-- Sin gestión de batería ni modos de bajo consumo.
+- Sin gestión de batería. La radio BLE y el chip no llegan a dormir (ver [Bajo consumo](#bajo-consumo)).
 
 ## TODO
 

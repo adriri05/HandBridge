@@ -10,8 +10,10 @@ unsigned long ultimoEnvio = 0;
 unsigned long ultimoReintentoMPU = 0;
 bool mpuOk = false;
 const unsigned long INTERVALO_REINTENTO_MPU = 2000; // ms
+const uint32_t FRECUENCIA_CPU_MHZ = 80; // mínimo con el que funciona BLE
 
 void setup() {
+  setCpuFrequencyMhz(FRECUENCIA_CPU_MHZ);
   Serial.begin(115200);
 
   iniciarDedos();
@@ -38,7 +40,11 @@ void loop() {
   actualizarBLE(orientacionEstable());
 
   unsigned long ahora = millis();
-  if (ahora - ultimoEnvio < INTERVALO_ENVIO) return;
+  if (ahora - ultimoEnvio < INTERVALO_ENVIO) {
+    // En reposo se duerme hasta la siguiente lectura; con audio hay que seguir alimentando el I2S.
+    if (!audioSonando()) delay(INTERVALO_ENVIO - (ahora - ultimoEnvio));
+    return;
+  }
   ultimoEnvio = ahora;
 
   int valores[NUM_SENSORES];
