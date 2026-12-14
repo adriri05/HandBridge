@@ -5,6 +5,7 @@
 #include "orientation.h"
 #include "fingers.h"
 #include "audio_player.h"
+#include "battery.h"
 
 unsigned long ultimoEnvio = 0;
 unsigned long ultimoReintentoMPU = 0;
@@ -46,6 +47,8 @@ void loop() {
     return;
   }
   ultimoEnvio = ahora;
+
+  actualizarBateria(ahora);
 
   int valores[NUM_SENSORES];
   leerDedos(valores);

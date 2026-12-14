@@ -28,6 +28,7 @@ export function createMockTransport() {
     name: "Simulador",
     async connect() {
       statusCb("connected");
+      messageCb("B:80");
     },
     async disconnect() {
       stopCalibration();

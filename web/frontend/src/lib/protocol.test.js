@@ -21,6 +21,14 @@ describe("parseMessage", () => {
     expect(parseMessage("R:0,1,2,3")).toBeNull();
   });
 
+  it("parses battery levels from 0 to 100", () => {
+    expect(parseMessage("B:0")).toEqual({ type: "battery", value: 0 });
+    expect(parseMessage("B:100")).toEqual({ type: "battery", value: 100 });
+    expect(parseMessage("B:101")).toBeNull();
+    expect(parseMessage("B:-5")).toBeNull();
+    expect(parseMessage("B:")).toBeNull();
+  });
+
   it("tolerates trailing whitespace/newline", () => {
     expect(parseMessage("W:Si\r\n")).toEqual({ type: "word", value: "Si" });
   });

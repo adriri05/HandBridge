@@ -4,7 +4,7 @@ const STATUS_LABEL = {
   connected: "Conectado",
 };
 
-export default function ConnectionPanel({ mode, setMode, status, error, bleSupported, connect, disconnect }) {
+export default function ConnectionPanel({ mode, setMode, status, error, battery, bleSupported, connect, disconnect }) {
   const connected = status === "connected";
   const busy = status === "connecting";
 
@@ -13,6 +13,7 @@ export default function ConnectionPanel({ mode, setMode, status, error, bleSuppo
       <section className="card">
         <div className="row">
           <span className={`badge badge-${status}`} role="status">{STATUS_LABEL[status]}</span>
+          {battery !== null && <span className="battery">Batería {battery} %</span>}
           <button type="button" onClick={disconnect}>Desconectar</button>
         </div>
         {error && <p className="error" role="alert">{error}</p>}

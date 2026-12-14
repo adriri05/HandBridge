@@ -103,6 +103,7 @@ button.primary { background: var(--accent); color: var(--accent-text); border-co
 .badge-disconnected { color: var(--muted); }
 .badge-connecting { color: var(--warn); }
 .badge-connected { color: var(--ok); }
+.battery { margin-left: auto; }
 
 .word-display { text-align: center; position: sticky; top: env(safe-area-inset-top); z-index: 1; }
 .word { margin: 0; font-size: clamp(2.5rem, 12vw, 4.5rem); font-weight: 700; min-height: 1.2em; }

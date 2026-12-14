@@ -19,6 +19,11 @@ const int pinI2S_BCLK = 5; // GPIO5
 const int pinI2S_LRC = 6;  // GPIO6
 const int pinI2S_DIN = 7;  // GPIO7
 
+// Batería: punto medio de un divisor 220 kΩ + 220 kΩ entre la LiPo y GND.
+const int pinBateria = 3; // GPIO3
+// Poner a true al montar el divisor. Sin él el pin queda al aire y el nivel no vale.
+const bool BATERIA_CONECTADA = false;
+
 // Orientaciones de la mano. Filas de la tabla de audios/palabras.
 const int NUM_ORIENTACIONES = 4;
 const int ORIENTACION_ARRIBA = 0;

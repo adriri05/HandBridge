@@ -2,7 +2,7 @@
 
 // BLE (NimBLE): una característica NOTIFY + WRITE con texto UTF-8.
 // Protocolo (ver docs/gesture-protocol.md): envía "W:<palabra>", "O:<orientacion>",
-// "C:<paso>" y "R:<resultado>"; recibe "C:start".
+// "C:<paso>", "R:<resultado>" y "B:<porcentaje>"; recibe "C:start".
 // Los UUID deben coincidir con web/frontend/src/lib/protocol.js.
 
 void iniciarBLE();

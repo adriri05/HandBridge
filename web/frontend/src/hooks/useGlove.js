@@ -52,6 +52,7 @@ export function useGlove() {
   const [status, setStatus] = useState("disconnected"); // disconnected | connecting | connected
   const [error, setError] = useState("");
   const [orientation, setOrientation] = useState(null);
+  const [battery, setBattery] = useState(null); // percent, null until the glove reports it
   const [lastWord, setLastWord] = useState(null);
   const [history, setHistory] = useState(loadHistory);
   const [settings, setSettings] = useState(loadSettings);
@@ -77,13 +78,18 @@ export function useGlove() {
   useEffect(() => {
     transport.onStatus((next) => {
       setStatus(next);
-      if (next !== "connected") dispatchCalibration({ type: "reset" });
+      if (next !== "connected") {
+        dispatchCalibration({ type: "reset" });
+        setBattery(null);
+      }
     });
     transport.onMessage((text) => {
       const msg = parseMessage(text);
       if (!msg) return;
       if (msg.type === "orientation") {
         setOrientation(msg.value);
+      } else if (msg.type === "battery") {
+        setBattery(msg.value);
       } else if (msg.type === "word") {
         // `text` is what was said then; editing a word later does not rewrite it.
         const entry = { word: msg.value, text: textFor(msg.value, wordsRef.current), at: Date.now() };
@@ -173,7 +179,7 @@ export function useGlove() {
   const updateSettings = useCallback((patch) => setSettings((s) => ({ ...s, ...patch })), []);
 
   return {
-    mode, setMode, status, error, orientation, lastWord, history, clearHistory,
+    mode, setMode, status, error, battery, orientation, lastWord, history, clearHistory,
     settings, updateSettings, connect, disconnect, simulate,
     calibration, calibrate,
     words, setWord, resetWords,

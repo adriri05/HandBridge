@@ -20,6 +20,8 @@ export const WORDS = {
 const ALL_WORDS = new Set(Object.values(WORDS).flat());
 const CALIBRATION_STEPS = ["extender", "midiendo", "flexionar", "fin"];
 // finger (index into FINGERS), rest, flex, threshold, 1 if the finger was calibrated
+// battery level, 0 to 100
+const BATTERY = /^(100|[1-9]?\d)$/;
 const RESULT = /^([0-2]),(\d{1,4}),(\d{1,4}),(\d{1,4}),([01])$/;
 
 /**
@@ -29,6 +31,7 @@ const RESULT = /^([0-2]),(\d{1,4}),(\d{1,4}),(\d{1,4}),([01])$/;
  * "C:flexionar" -> { type: "calibration", value: "flexionar" }
  * "R:0,900,3100,2220,1" -> { type: "calibrationResult", finger: 0, rest: 900,
  *                            flex: 3100, threshold: 2220, ok: true }
+ * "B:80"     -> { type: "battery", value: 80 }
  * Anything else (or unknown value) -> null.
  */
 export function parseMessage(text) {
@@ -41,6 +44,7 @@ export function parseMessage(text) {
   if (tag === "W" && ALL_WORDS.has(value)) return { type: "word", value };
   if (tag === "O" && ORIENTATIONS.includes(value)) return { type: "orientation", value };
   if (tag === "C" && CALIBRATION_STEPS.includes(value)) return { type: "calibration", value };
+  if (tag === "B" && BATTERY.test(value)) return { type: "battery", value: Number(value) };
   const result = tag === "R" && RESULT.exec(value);
   if (result) {
     const [finger, rest, flex, threshold, ok] = result.slice(1).map(Number);

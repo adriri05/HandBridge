@@ -8,6 +8,7 @@ React frontend that connects to the glove from the browser, shows each word and 
 - Simulator mode: pick words from the table without a glove.
 - Calibrates the three flex sensors over Bluetooth, step by step, and shows the result for each finger. The simulator plays a sample run.
 - Lets you change the text shown and spoken for each of the 12 words, saved in `localStorage`. The glove's own speaker keeps the original audio.
+- Shows the battery level when the glove reports it. The simulator reports a fixed 80 %.
 - Shows the last word, the current hand orientation and the last 20 words, kept on the device until cleared.
 - Speaks with [Piper](https://github.com/rhasspy/piper) voices generated in the browser, the same on every device. The browser's speech synthesis covers the time while a voice downloads, or if it cannot load. Mute, voice, speed and volume are saved in `localStorage`.
 - Each voice is a download of about 63 MB, made on first use (connecting or choosing it) and kept on the device. It comes from Hugging Face, and the speech runtime from cdnjs and jsDelivr. Voice licenses, from their model cards: Davefx CC0, Claude Apache 2.0, Ald Unlicense, Sharvard CC BY 3.0 (credited in the app). The two Sharvard voices share one 77 MB file. The phonemizer (espeak-ng) is GPL-3.0.

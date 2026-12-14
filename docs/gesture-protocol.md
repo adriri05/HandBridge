@@ -1,6 +1,6 @@
 # Protocolo BLE del guante
 
-El guante (ESP32-C3, NimBLE) actúa como periférico BLE: envía palabras, orientación y el progreso de la calibración, y solo recibe la orden de calibrar. La web (Web Bluetooth) es el cliente.
+El guante (ESP32-C3, NimBLE) actúa como periférico BLE: envía palabras, orientación, el nivel de batería y el progreso de la calibración, y solo recibe la orden de calibrar. La web (Web Bluetooth) es el cliente.
 
 ## Dispositivo
 
@@ -23,6 +23,7 @@ Texto UTF-8, formato `<tipo>:<valor>`, máx. 20 bytes (MTU por defecto).
 | `O:<orientacion>` | La orientación se mantiene estable (1 s; Plana 1,8 s) | `Arriba Plana Abajo Lateral` |
 | `C:<paso>` | Avanza la calibración | `extender midiendo flexionar fin` |
 | `R:<dedo>,<reposo>,<flexion>,<umbral>,<ok>` | Resultado de un dedo, antes de `C:fin` | `dedo`: 0 índice, 1 medio, 2 pulgar. Lecturas ADC 0-4095. `ok`: 1 calibrado, 0 rango insuficiente (`umbral` es el que se conserva) |
+| `B:<porcentaje>` | Cada 5 s, salvo mientras suena el altavoz o se calibra. Solo con el divisor de batería montado (`BATERIA_CONECTADA`) | `0` a `100`, en pasos de 5. Estimado por la tensión |
 
 Al conectarse un cliente nuevo, el guante le reenvía la última `O:` publicada.
 
@@ -55,7 +56,7 @@ La escritura no tiene autenticación: cualquier cliente conectado puede lanzar l
 
 ## Fuentes
 
-- Firmware: `hardware/src/ble_service.cpp` (UUIDs, envío y recepción), `hardware/src/fingers.cpp` (`calibrarDedos`) y `hardware/src/audio_player.cpp` (tabla `PALABRAS`)
+- Firmware: `hardware/src/ble_service.cpp` (UUIDs, envío y recepción), `hardware/src/fingers.cpp` (`calibrarDedos`), `hardware/src/battery.cpp` (nivel) y `hardware/src/audio_player.cpp` (tabla `PALABRAS`)
 - Web: `web/frontend/src/lib/protocol.js` (UUIDs, orden y parser) y `web/frontend/src/lib/calibration.js` (estado de la calibración), con tests
 
 Si se cambian los UUIDs o las palabras hay que hacerlo en firmware y web.

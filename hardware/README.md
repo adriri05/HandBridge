@@ -53,8 +53,15 @@ Definido en [src/config.h](src/config.h):
 | I2S BCLK | 5 |
 | I2S LRC (WS) | 6 |
 | I2S DIN | 7 |
+| Divisor de batería (opcional) | 3 |
 
 Cada flex sensor va como divisor de tensión: un extremo a alimentación, el otro al pin ADC con una resistencia de 4,7 kΩ a GND.
+
+### Nivel de batería
+
+Sin montar todavía. El divisor son dos resistencias de 220 kΩ en serie entre el positivo de la LiPo (antes del elevador a 5 V) y `GND`, con el punto medio a GPIO3 y un condensador de 100 nF de ese punto a `GND`. Gasta unos 10 µA.
+
+Al montarlo, poner `BATERIA_CONECTADA = true` en [src/config.h](src/config.h). El firmware mide cada 5 s, lo imprime por Serial y lo envía por BLE. El porcentaje sale de una curva aproximada de LiPo, en pasos de 5, y marca de más mientras carga. Con `false` no se envía nada y la web no muestra batería.
 
 ### Consumo
 
@@ -92,6 +99,7 @@ hardware/
 │   ├── fingers.*         # Lectura de flex sensors y disparo de palabras
 │   ├── audio_player.*    # Reproducción I2S y tabla de palabras
 │   ├── ble_service.*     # Notificaciones BLE
+│   ├── battery.*         # Nivel de la LiPo
 │   └── audio/            # wav_*.h: audios WAV embebidos en flash (arrays PROGMEM)
 ├── audios_mp3/           # Audios originales en MP3 (voz TTS)
 ├── scripts/              # generar_audios.py: MP3 -> wav_*.h
@@ -184,7 +192,7 @@ Ver [test/README.md](test/README.md).
 
 - Umbrales de orientación (±10° vertical, -35° lateral) fijados a mano. Los de los flex sensors se calibran por dedo, pero no hay forma de borrar la calibración guardada salvo recalibrar o borrar la flash.
 - Por BLE solo se recibe la orden de calibrar, sin autenticación (ver [protocolo](../docs/gesture-protocol.md)). Con un cliente BLE conectado el altavoz del guante calla y habla la web; al desconectarse vuelve a sonar.
-- Sin gestión de batería. La radio BLE y el chip no llegan a dormir (ver [Bajo consumo](#bajo-consumo)).
+- El nivel de batería está en el firmware pero sin probar con hardware. La radio BLE y el chip no llegan a dormir (ver [Bajo consumo](#bajo-consumo)).
 
 ## TODO
 
