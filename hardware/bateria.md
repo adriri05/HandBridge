@@ -85,13 +85,18 @@ Con la batería, las palabras se cortan al sonar el altavoz. El MT3608 está aju
 
 Con la fuente en `B+`/`B-` funciona, así que el MT3608, el HW-373, el interruptor, los cables y el código no son la causa. La batería no entrega los picos del MAX98357A: la tensión cae y el MT3608 deja de dar 5 V estables. El multímetro no ve esos picos.
 
-### Por probar
+### Solución
 
-1. Cargar la batería al 100 % por el USB del HW-373, con el interruptor apagado. Comprobar 4,15-4,2 V en reposo y repetir la palabra.
-2. Medir la tensión de la batería en `B+`/`B-` mientras suena una palabra. Si cae por debajo de unos 3,3 V con la batería llena, está degradada.
-3. Añadir un condensador electrolítico de 470-1000 µF, 10 V o más, entre `5V` y `GND`, junto al `Vin` del MAX98357A. Negativo a `GND`.
-4. Si sigue cortando, bajar la ganancia del MAX98357A o el volumen en el firmware.
-5. Cambiar a una LiPo de marca conocida con descarga de 1C o más.
+Bajar la ganancia por software de 2,0 a 1,2 en [audio_player.cpp](src/audio_player.cpp). Con la batería a 4,07 V en reposo, las palabras ya no se cortan. A 2,0 y a 1,4 se cortan, a 1,0 y a 1,2 no. Los picos de corriente del MAX98357A hundían la entrada del MT3608.
+
+### Si vuelve a cortar
+
+1. Añadir un condensador electrolítico de 470-1000 µF, 10 V o más, entre `5V` y `GND`, junto al `Vin` del MAX98357A. Negativo a `GND`.
+2. Añadir otro de 220-470 µF en la entrada del MT3608 (`VIN+`/`VIN-`).
+3. Revisar que el pin `GAIN` del MAX98357A esté al aire (9 dB).
+4. Cambiar a una LiPo de marca conocida con descarga de 1C o más.
+
+Para subir el volumen sin que corte, añadir antes los condensadores y probar ganancias entre 1,2 y 1,4.
 
 ### Referencia: carga según la tensión en reposo
 
@@ -108,7 +113,6 @@ Mide con el interruptor apagado y el USB desconectado.
 
 ## Pendiente
 
-- Resolver el corte de audio con la batería (ver arriba).
 - Confirmar la protección del HW-373.
 - Montar el divisor y comparar el nivel de la web con el multímetro.
 - Medir la autonomía real y la eficiencia del MT3608.

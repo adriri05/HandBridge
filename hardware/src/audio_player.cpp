@@ -46,7 +46,8 @@ void iniciarAudio() {
   // dma_buf_count subido de 8 (default) a 32: más margen contra underruns de DMA.
   salidaAudio = new AudioOutputI2S(0, AudioOutputI2S::EXTERNAL_I2S, 32);
   salidaAudio->SetPinout(pinI2S_BCLK, pinI2S_LRC, pinI2S_DIN);
-  salidaAudio->SetGain(2.0); // máximo permitido; por encima se clampea igual a 4.0
+  // 2.0 cortaba las palabras con batería: los picos de corriente hundían la entrada del MT3608.
+  salidaAudio->SetGain(1.2);
 }
 
 void reproducirPalabra(int orientacion, int dedo) {
