@@ -72,8 +72,43 @@ Ten la batería desconectada mientras sueldas. Si cortas su conector, corta y su
 4. Cablea según la tabla, con los mismos colores.
 5. Exporta la vista de protoboard como `schematics/v1-1-0.png` y actualiza el enlace de [README.md](README.md#esquemáticos).
 
+## Problema: el audio se corta con la batería
+
+Con la batería, las palabras se cortan al sonar el altavoz. El MT3608 está ajustado a 5,0 V y baja a unos 4,88 V durante la palabra.
+
+| Prueba | Resultado |
+|---|---|
+| USB del ESP32, interruptor apagado | Suena bien |
+| Fuente a 3,7 V en la entrada del MT3608 | Suena bien |
+| Fuente a 3,7 V en `B+`/`B-` del HW-373 | Suena bien |
+| Batería a 3,65 V (25-30 %) | Se corta |
+
+Con la fuente en `B+`/`B-` funciona, así que el MT3608, el HW-373, el interruptor, los cables y el código no son la causa. La batería no entrega los picos del MAX98357A: la tensión cae y el MT3608 deja de dar 5 V estables. El multímetro no ve esos picos.
+
+### Por probar
+
+1. Cargar la batería al 100 % por el USB del HW-373, con el interruptor apagado. Comprobar 4,15-4,2 V en reposo y repetir la palabra.
+2. Medir la tensión de la batería en `B+`/`B-` mientras suena una palabra. Si cae por debajo de unos 3,3 V con la batería llena, está degradada.
+3. Añadir un condensador electrolítico de 470-1000 µF, 10 V o más, entre `5V` y `GND`, junto al `Vin` del MAX98357A. Negativo a `GND`.
+4. Si sigue cortando, bajar la ganancia del MAX98357A o el volumen en el firmware.
+5. Cambiar a una LiPo de marca conocida con descarga de 1C o más.
+
+### Referencia: carga según la tensión en reposo
+
+| Tensión | Carga aprox. |
+|---|---|
+| 4,20 V | 100 % |
+| 3,95 V | 75 % |
+| 3,80 V | 50 % |
+| 3,70 V | 35 % |
+| 3,50 V | 10 % |
+| 3,30 V o menos | vacía |
+
+Mide con el interruptor apagado y el USB desconectado.
+
 ## Pendiente
 
+- Resolver el corte de audio con la batería (ver arriba).
 - Confirmar la protección del HW-373.
-- Probar el montaje y comparar el nivel de la web con el multímetro.
-- Medir la autonomía real.
+- Montar el divisor y comparar el nivel de la web con el multímetro.
+- Medir la autonomía real y la eficiencia del MT3608.
