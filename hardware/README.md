@@ -194,7 +194,7 @@ Ver [test/README.md](test/README.md).
 
 - Umbrales de orientación (±10° vertical, -35° lateral) fijados a mano. Los de los flex sensors se calibran por dedo, pero no hay forma de borrar la calibración guardada salvo recalibrar o borrar la flash.
 - Por BLE solo se recibe la orden de calibrar, sin autenticación (ver [protocolo](../docs/gesture-protocol.md)). Con un cliente BLE conectado el altavoz del guante calla y habla la web; al desconectarse vuelve a sonar.
-- El nivel de batería está en el firmware pero sin probar con hardware. La radio BLE y el chip no llegan a dormir (ver [Bajo consumo](#bajo-consumo)).
+- La radio BLE y el chip no llegan a dormir (ver [Bajo consumo](#bajo-consumo)).
 
 ## TODO
 
@@ -203,7 +203,7 @@ Ver [test/README.md](test/README.md).
 - [x] Quitar `delay(500)` y hacer la reproducción de audio no bloqueante
 - [x] BLE según [../docs/gesture-protocol.md](../docs/gesture-protocol.md)
 - [x] Altavoz del guante silenciado mientras haya un cliente BLE conectado
-- [ ] Alimentación por batería (LiPo + cargador) y reporte de nivel
+- [x] Alimentación por batería (LiPo + cargador) y reporte de nivel
 - [x] Añadir el script de generación de `wav_*.h` al repo
 - [x] Actualizar [test/README.md](test/README.md)
 - [x] Unificar el orden de pines índice/medio entre `test_flex_3` y `config.h`

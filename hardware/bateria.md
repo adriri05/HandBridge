@@ -1,6 +1,6 @@
 # Alimentación por batería
 
-Montaje sin probar todavía. El resto del guante sigue como en [v1-0-0](schematics/v1-0-0.png).
+Montaje probado con batería. El resto del guante sigue como en [v1-0-0](schematics/v1-0-0.png).
 
 ![Esquema de la alimentación por batería](schematics/bateria.svg)
 
