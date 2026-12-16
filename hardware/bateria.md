@@ -113,6 +113,5 @@ Mide con el interruptor apagado y el USB desconectado.
 
 ## Pendiente
 
-- Confirmar la protección del HW-373.
 - Comprobar el nivel con la batería cargada. Primera medida: 3,77 V en `VIN+`, 1,85 V en `GPIO3` y 25 % en la web (el firmware lee unos 30-50 mV menos que el multímetro).
 - Medir la autonomía real y la eficiencia del MT3608.
