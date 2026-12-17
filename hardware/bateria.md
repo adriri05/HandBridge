@@ -72,6 +72,17 @@ Ten la batería desconectada mientras sueldas. Si cortas su conector, corta y su
 4. Cablea según la tabla, con los mismos colores.
 5. Exporta la vista de protoboard como `schematics/v1-1-0.png` y actualiza el enlace de [README.md](README.md#esquemáticos).
 
+## Medir la autonomía
+
+El firmware guarda cada minuto cuánto lleva encendido con batería y la última tensión, a partir de los 5 min.
+
+1. Carga la batería del todo por el USB del HW-373, con el interruptor apagado.
+2. Enciende el guante, conecta la web y apunta la tensión en `VIN+` y el porcentaje de la web.
+3. Desconecta la web y deja el guante encendido hasta que se apague. A mitad, repite el paso 2.
+4. Apaga el interruptor, conecta el USB del ESP32 y abre `pio device monitor`. La línea `Anterior: N min, M mV` es la duración de la descarga.
+
+Lee el dato antes de volver a encender con batería: un arranque de más de 5 min lo sustituye.
+
 ## Problema: el audio se corta con la batería
 
 Con la batería, las palabras se cortan al sonar el altavoz. El MT3608 está ajustado a 5,0 V y baja a unos 4,88 V durante la palabra.

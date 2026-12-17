@@ -1,5 +1,6 @@
 #include "battery.h"
 #include <Arduino.h>
+#include <Preferences.h>
 #include "config.h"
 #include "audio_player.h"
 #include "ble_service.h"
@@ -16,6 +17,35 @@ static const int CURVA[][2] = {
 static const int PUNTOS_CURVA = sizeof(CURVA) / sizeof(CURVA[0]);
 
 static unsigned long ultimaMedida = 0;
+
+// Registro de autonomía: cuánto duró encendido con batería el arranque anterior.
+// Con el interruptor apagado y alimentado por USB el divisor lee casi 0 y no se escribe.
+static const int MV_CON_BATERIA = 2500;
+// Evita que un arranque corto, con la batería ya agotada, pise el registro.
+static const uint32_t MINUTOS_MINIMOS = 5;
+
+static Preferences registro;
+static bool registroLeido = false;
+static uint32_t minutosAnteriores = 0;
+static int mvAnterior = 0;
+static uint32_t minutosGuardados = 0;
+
+static void actualizarRegistro(unsigned long ahora, int mv) {
+  if (!registroLeido) {
+    registro.begin("bateria", false);
+    minutosAnteriores = registro.getUInt("minutos", 0);
+    mvAnterior = registro.getInt("mv", 0);
+    registroLeido = true;
+  }
+  if (minutosAnteriores > 0) {
+    Serial.printf("Anterior: %lu min, %d mV\n", (unsigned long)minutosAnteriores, mvAnterior);
+  }
+  uint32_t minutos = ahora / 60000;
+  if (mv < MV_CON_BATERIA || minutos < MINUTOS_MINIMOS || minutos == minutosGuardados) return;
+  registro.putUInt("minutos", minutos);
+  registro.putInt("mv", mv);
+  minutosGuardados = minutos;
+}
 
 static int leerMilivoltios() {
   long suma = 0;
@@ -47,4 +77,5 @@ void actualizarBateria(unsigned long ahora) {
   snprintf(porcentaje, sizeof(porcentaje), "%d", porcentajeDe(mv));
   Serial.printf("Bateria: %d mV (%s %%)\n", mv, porcentaje);
   notificarBLE('B', porcentaje);
+  actualizarRegistro(ahora, mv);
 }
