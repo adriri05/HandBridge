@@ -3,3 +3,6 @@
 .vscode/c_cpp_properties.json
 .vscode/launch.json
 .vscode/ipch
+
+# Generado a partir de sdkconfig.defaults
+sdkconfig.esp32-c3-devkitm-1

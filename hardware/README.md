@@ -65,18 +65,18 @@ Al montarlo, poner `BATERIA_CONECTADA = true` en [src/config.h](src/config.h). E
 
 ### Consumo
 
-Corriente total a 5 V, medida con una fuente de laboratorio conectada a `Vin` y `GND` del amplificador, con el USB desenchufado. "Antes" es sin los cambios de [bajo consumo](#bajo-consumo).
+Corriente total a 5 V, medida con una fuente de laboratorio con el USB desenchufado. "Sin cambios" es antes de [bajo consumo](#bajo-consumo).
 
-| Estado | Antes | Ahora |
-|---|---|---|
-| Reposo tras arrancar | 102 mA | 87 mA |
-| Reproduciendo audio | picos de unos 200 mA | picos de hasta 255 mA |
-| Reposo después de sonar | 104 mA | 88 mA |
-| Web conectada por BLE | 102 mA | 88 mA |
+| Estado | Sin cambios | Sin modem sleep | Ahora |
+|---|---|---|---|
+| Reposo tras arrancar | 102 mA | 87 mA | 27 mA |
+| Reproduciendo audio | picos de unos 200 mA | picos de hasta 255 mA | sin medir |
+| Reposo después de sonar | 104 mA | 88 mA | 28 mA |
+| Web conectada por BLE | 102 mA | 88 mA | 28 a 40 mA |
 
 Los valores al reproducir son el pico visto en la pantalla de la fuente, varían de una vez a otra y el pico real puede ser mayor. Los tres flex suman como mucho 1,9 mA (calculado con la tensión en sus resistencias).
 
-Autonomía estimada con un 95 % del tiempo en reposo, un 5 % sonando (contado al valor de pico) y un 85 % de eficiencia de conversión: unas 6,5 h con una LiPo de 1000 mAh (3,7 V) y unas 13 h con una de 2000 mAh.
+Autonomía estimada con un 95 % del tiempo en reposo, un 5 % sonando (contado al pico de 255 mA) y un 85 % de eficiencia de conversión: unas 16 h con una LiPo de 1000 mAh (3,7 V) y unas 32 h con una de 2000 mAh.
 
 ### Esquemáticos
 
@@ -86,13 +86,16 @@ Esquemático actual: [v1-0-0](schematics/v1-0-0.png), con flex sensors, MPU6050,
 
 Alimentación por batería (sin montar): [bateria.svg](schematics/bateria.svg), explicado en [bateria.md](bateria.md).
 
-Pinout de referencia de la placa: [pinout_esp32-c3_super_mini.png](schematics/pinout_esp32-c3_super_mini.png).
+Pinout de referencia de la placa: [pinout_esp32-c3_super_mini.png](schematics/components/pinout_esp32-c3_super_mini.png).
 
 ## Estructura de la carpeta
 
 ```
 hardware/
 ├── platformio.ini        # Configuración de PlatformIO (placa, librerías, flags)
+├── sdkconfig.defaults    # Ajustes del SDK de ESP-IDF
+├── partitions.csv        # Reparto de la flash (el de Arduino)
+├── CMakeLists.txt        # Proyecto ESP-IDF
 ├── src/
 │   ├── main.cpp          # setup() y loop()
 │   ├── config.h          # Pines, orientaciones e intervalo de lectura
@@ -113,7 +116,7 @@ hardware/
 
 ## Firmware
 
-- **Plataforma:** PlatformIO, `espressif32`, framework Arduino, placa `esp32-c3-devkitm-1`.
+- **Plataforma:** PlatformIO, `espressif32`, Arduino 2.0.17 como componente de ESP-IDF 4.4.7, placa `esp32-c3-devkitm-1`. La primera compilación descarga ESP-IDF y tarda varios minutos. Tras cambiar `sdkconfig.defaults`, borra `sdkconfig.esp32-c3-devkitm-1` para que se regenere.
 - **Librerías:** `earlephilhower/ESP8266Audio @ 2.0.0` (reproducción WAV por I2S) y `h2zero/NimBLE-Arduino @ ^1.4.3` (BLE).
 - **Flags:** `ARDUINO_USB_MODE=1` y `ARDUINO_USB_CDC_ON_BOOT=1` para que `Serial` funcione por el USB nativo del C3.
 - **Serial:** 115200 baudios.
@@ -135,7 +138,9 @@ Antes del paso 1 se baja la CPU a 80 MHz y se configuran los pines de los flex s
 - Giroscopio y sensor de temperatura del MPU6050 apagados.
 - El driver I2S solo está instalado mientras suena una palabra (lo hace ESP8266Audio).
 
-El SDK de Arduino trae desactivados el modem sleep de BLE y el light sleep (`CONFIG_BT_CTRL_MODEM_SLEEP`, `CONFIG_PM_ENABLE`), así que la radio no duerme.
+- Modem sleep de BLE: la radio se apaga entre eventos.
+
+El SDK precompilado de Arduino trae el modem sleep desactivado, así que Arduino se compila como componente de ESP-IDF y la configuración va en [sdkconfig.defaults](sdkconfig.defaults). El light sleep (`CONFIG_PM_ENABLE`) sigue desactivado.
 
 ### Fallos del IMU
 
@@ -194,7 +199,7 @@ Ver [test/README.md](test/README.md).
 
 - Umbrales de orientación (±10° vertical, -35° lateral) fijados a mano. Los de los flex sensors se calibran por dedo, pero no hay forma de borrar la calibración guardada salvo recalibrar o borrar la flash.
 - Por BLE solo se recibe la orden de calibrar, sin autenticación (ver [protocolo](../docs/gesture-protocol.md)). Con un cliente BLE conectado el altavoz del guante calla y habla la web; al desconectarse vuelve a sonar.
-- La radio BLE y el chip no llegan a dormir (ver [Bajo consumo](#bajo-consumo)).
+- El chip no entra en light sleep (ver [Bajo consumo](#bajo-consumo)).
 
 ## TODO
 

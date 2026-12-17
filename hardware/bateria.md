@@ -17,7 +17,7 @@ Montaje probado con batería. El resto del guante sigue como en [v1-0-0](schemat
 
 Antes de montar, comprueba que el HW-373 tiene los pads `B+`, `B-`, `OUT+` y `OUT-` y, además del TP4056, un chip de 6 patas (DW01) y otro de 8 (8205). Si faltan, no protege la batería y hace falta otro módulo de protección.
 
-Autonomía estimada: unas 11,5 h con un 95 % del tiempo en reposo (ver [Consumo](README.md#consumo)).
+Autonomía estimada: unas 29 h con un 95 % del tiempo en reposo (ver [Consumo](README.md#consumo)).
 
 ## Conexiones
 
