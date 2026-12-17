@@ -1,214 +1,215 @@
-# HandBridge — Hardware
+# HandBridge: hardware
 
-Guante comunicador basado en **ESP32-C3 Super Mini**. Combina la flexión de 3 dedos (índice, medio, pulgar) con la orientación de la mano (IMU) para elegir una palabra, y la reproduce por un altavoz con voz pregrabada. No usa pantalla: el guante funciona de forma autónoma. Además anuncia por BLE (`HandBridge`) cada palabra y orientación para que la [web](../web/README.md) las diga en voz alta; ver [protocolo](../docs/gesture-protocol.md).
+**English** | [Español](README.es.md)
 
-> Estado: prototipo v1.0.0 en protoboard. Punto de entrada del firmware: [src/main.cpp](src/main.cpp).
+A communication glove based on the **ESP32-C3 Super Mini**. It combines the flex of 3 fingers (thumb, index, middle) with the hand orientation (IMU) to pick a word, and plays it on a speaker with prerecorded speech. It has no screen: the glove works on its own. It also sends each word and orientation over BLE (`HandBridge`) so the [web app](../web/README.md) can say them aloud; see the [protocol](../docs/gesture-protocol.md).
 
-## Cómo funciona
+> Status: soldered prototype powered by battery (v1.1.0). Firmware entry point: [src/main.cpp](src/main.cpp).
 
-Cada palabra se elige con **orientación de la mano × dedo flexionado** (4 × 3 = 12 palabras):
+## How it works
 
-| Orientación | Índice | Medio | Pulgar |
+Each word is picked by **hand orientation × bent finger** (4 × 3 = 12 words). The words are in Spanish:
+
+| Orientation | Thumb | Index | Middle |
 |---|---|---|---|
-| Arriba | Sí | Calor | Hola |
-| Plana | Vale | Medialab | Gracias |
-| Abajo | No | Frío | Adiós |
-| Lateral | Beber | Baño | Comer |
+| Up | Hola | Sí | Calor |
+| Flat | Gracias | Vale | Medialab |
+| Down | Adiós | No | Frío |
+| Sideways | Comer | Beber | Baño |
 
-1. **Orientación** — el MPU6050 (solo acelerómetro) se lee cada 50 ms. Se filtra el acelerómetro con una media móvil exponencial (`ALPHA_FILTRO_IMU = 0.2`) y se calculan dos ángulos:
-   - `anguloVertical = atan2(ay, ax)`: 0° = mano plana, positivo = arriba, negativo = abajo.
-   - `anguloLateral = atan2(az, ax)`: se vuelve muy negativo al girar la mano de canto.
-2. **Clasificación** (por prioridad):
-   - Lateral si `anguloLateral < -35°`
-   - Arriba si `anguloVertical >= 10°`
-   - Abajo si `anguloVertical <= -10°`
-   - Plana en el resto de casos
-3. **Estabilización** — una orientación solo se acepta (y se imprime por Serial) si se mantiene estable 1000 ms (1800 ms para Plana, para que el paso rápido Arriba↔Abajo no la dispare).
-4. **Dedos** — se leen los 3 ADC. Un dedo se considera flexionado cuando su lectura (0–4095) supera el umbral de ese dedo: el calibrado, o `4000` si no hay calibración guardada (ver [Calibración de los dedos](#calibración-de-los-dedos)). Si se mantiene 1000 ms, se imprime la palabra y se reproduce su audio. Solo un dedo puede tener el turno a la vez; el resto se ignora hasta que se suelte.
-5. **Audio** — el WAV correspondiente se reproduce por I2S sin bloquear: `loop()` alimenta el buffer en cada iteración. Si se activa otra palabra mientras suena una, la sustituye.
+1. **Orientation**: the MPU6050 (accelerometer only) is read every 50 ms. The readings are smoothed with an exponential moving average (`ALPHA_FILTRO_IMU = 0.2`) and two angles are computed:
+   - `anguloVertical = atan2(ay, ax)`: 0° is a flat hand, positive is up, negative is down.
+   - `anguloLateral = atan2(az, ax)`: becomes strongly negative when the hand turns onto its edge.
+2. **Classification** (by priority):
+   - Sideways if `anguloLateral < -35°`
+   - Up if `anguloVertical >= 10°`
+   - Down if `anguloVertical <= -10°`
+   - Flat otherwise
+3. **Stabilization**: an orientation is only accepted (and printed on Serial) if it stays stable for 1000 ms (1800 ms for flat, so that moving quickly from up to down does not trigger it).
+4. **Fingers**: the 3 ADCs are read. A finger counts as bent when its reading (0 to 4095) passes that finger's threshold: the calibrated one, or `4000` if no calibration is stored (see [Finger calibration](#finger-calibration)). If it is held for 1000 ms, the word is printed and its audio plays. Only one finger has the turn at a time; the others are ignored until it is released.
+5. **Audio**: the matching WAV plays over I2S without blocking: `loop()` feeds the buffer on every iteration. A new word replaces the one still playing.
 
-## Hardware
+## Parts
 
-| Parte | Cant. | Notas |
+| Part | Qty | Notes |
 |---|---|---|
-| ESP32-C3 Super Mini | 1 | Placa de desarrollo (`esp32-c3-devkitm-1` en PlatformIO) |
-| Sensor flex | 3 | Índice, medio y pulgar |
-| Resistencias | 3 | 4,7 kΩ, divisor de tensión de cada flex sensor |
-| MPU6050 (GY-521) | 1 | IMU, I2C, dirección `0x68`, en el dorso de la mano |
-| MAX98357A (I2S amp) | 1 | Amplificador I2S |
-| Altavoz | 1 | Conectado a la salida del MAX98357A |
-| Protoboard + cables | 1 | Para el prototipo |
+| ESP32-C3 Super Mini | 1 | Development board (`esp32-c3-devkitm-1` in PlatformIO) |
+| Flex sensor | 3 | Thumb, index and middle |
+| Resistors | 3 | 4.7 kΩ, voltage divider for each flex sensor |
+| MPU6050 (GY-521) | 1 | IMU, I2C, address `0x68`, on the back of the hand |
+| MAX98357A (I2S amp) | 1 | I2S amplifier |
+| Speaker | 1 | Connected to the MAX98357A output |
+| LiPo, charger, boost converter and switch | 1 | See [bateria.md](bateria.md) |
 
 ### Pinout
 
-Definido en [src/config.h](src/config.h):
+Defined in [src/config.h](src/config.h):
 
-| Señal | GPIO |
+| Signal | GPIO |
 |---|---|
-| Flex — índice | 1 |
-| Flex — medio | 0 |
-| Flex — pulgar | 2 |
+| Flex index | 1 |
+| Flex middle | 0 |
+| Flex thumb | 2 |
 | MPU6050 SDA | 8 |
 | MPU6050 SCL | 9 |
 | I2S BCLK | 5 |
 | I2S LRC (WS) | 6 |
 | I2S DIN | 7 |
-| Divisor de batería (opcional) | 3 |
+| Battery divider (optional) | 3 |
 
-Cada flex sensor va como divisor de tensión: un extremo a alimentación, el otro al pin ADC con una resistencia de 4,7 kΩ a GND.
+Each flex sensor is wired as a voltage divider: one end to the supply, the other to the ADC pin with a 4.7 kΩ resistor to GND.
 
-### Nivel de batería
+### Battery level
 
-Sin montar todavía. Piezas, conexiones y pasos en [bateria.md](bateria.md). El divisor son dos resistencias de 220 kΩ entre la entrada del elevador (después del interruptor) y `GND`, con el punto medio a GPIO3 y un condensador de 100 nF de ese punto a `GND`.
+Mounted and tested. Parts, connections and steps are in [bateria.md](bateria.md). The divider is two 220 kΩ resistors between the boost converter input (after the switch) and `GND`, with the midpoint on GPIO3 and a 100 nF capacitor from that point to `GND`.
 
-Al montarlo, poner `BATERIA_CONECTADA = true` en [src/config.h](src/config.h). El firmware mide cada 5 s, lo imprime por Serial y lo envía por BLE. El porcentaje sale de una curva aproximada de LiPo, en pasos de 5, y marca de más mientras carga. Con `false` no se envía nada y la web no muestra batería.
+`BATERIA_CONECTADA` in [src/config.h](src/config.h) is `true`. The firmware measures every 5 s, prints it on Serial and sends it over BLE. The percentage comes from an approximate LiPo curve, in steps of 5, and reads high while charging. With `false` nothing is sent and the web app shows no battery.
 
-### Consumo
+### Power consumption
 
-Corriente total a 5 V, medida con una fuente de laboratorio con el USB desenchufado. "Sin cambios" es antes de [bajo consumo](#bajo-consumo).
+Total current at 5 V, measured with a bench supply and USB unplugged. "Before" is prior to the [low power](#low-power) changes.
 
-| Estado | Sin cambios | Sin modem sleep | Ahora |
+| State | Before | Without modem sleep | Now |
 |---|---|---|---|
-| Reposo tras arrancar | 102 mA | 87 mA | 27 mA |
-| Reproduciendo audio | picos de unos 200 mA | picos de hasta 255 mA | sin medir |
-| Reposo después de sonar | 104 mA | 88 mA | 28 mA |
-| Web conectada por BLE | 102 mA | 88 mA | 28 a 40 mA |
+| Idle after boot | 102 mA | 87 mA | 27 mA |
+| Playing audio | peaks of about 200 mA | peaks of up to 255 mA | not measured |
+| Idle after playing | 104 mA | 88 mA | 28 mA |
+| Web app connected over BLE | 102 mA | 88 mA | 28 to 40 mA |
 
-Los valores al reproducir son el pico visto en la pantalla de la fuente, varían de una vez a otra y el pico real puede ser mayor. Los tres flex suman como mucho 1,9 mA (calculado con la tensión en sus resistencias).
+The playback values are the peak seen on the supply display, they vary between runs and the real peak may be higher. The three flex sensors add up to 1.9 mA at most (computed from the voltage across their resistors).
 
-Autonomía estimada con un 95 % del tiempo en reposo, un 5 % sonando (contado al pico de 255 mA) y un 85 % de eficiencia de conversión: unas 16 h con una LiPo de 1000 mAh (3,7 V) y unas 32 h con una de 2000 mAh.
+Estimated battery life with 95 % of the time idle, 5 % playing (counted at the 255 mA peak) and 85 % conversion efficiency: about 29 h with the glove's 1800 mAh LiPo (3.7 V). Not measured yet.
 
-### Esquemáticos
+### Schematics
 
-Carpeta [schematics/](schematics/) (PNG + proyectos Fritzing en [schematics/Fritzing/](schematics/Fritzing/)):
+Folder [schematics/](schematics/) (PNG plus Fritzing projects in [schematics/Fritzing/](schematics/Fritzing/)):
 
-Esquemático actual: [v1-0-0](schematics/v1-0-0.png), con flex sensors, MPU6050, MAX98357A y altavoz.
+Current schematic: [v1-1-0](schematics/v1-1-0.png), with flex sensors, MPU6050, MAX98357A, speaker and battery power (explained in [bateria.md](bateria.md)).
 
-Alimentación por batería (sin montar): [bateria.svg](schematics/bateria.svg), explicado en [bateria.md](bateria.md).
+Previous version, without battery: [v1-0-0](schematics/v1-0-0.png).
 
-Pinout de referencia de la placa: [pinout_esp32-c3_super_mini.png](schematics/components/pinout_esp32-c3_super_mini.png).
+Board pinout reference: [pinout_esp32-c3_super_mini.png](schematics/components/pinout_esp32-c3_super_mini.png).
 
-## Estructura de la carpeta
+## Folder layout
 
 ```
 hardware/
-├── platformio.ini        # Configuración de PlatformIO (placa, librerías, flags)
-├── sdkconfig.defaults    # Ajustes del SDK de ESP-IDF
-├── partitions.csv        # Reparto de la flash (el de Arduino)
-├── CMakeLists.txt        # Proyecto ESP-IDF
+├── platformio.ini        # PlatformIO configuration (board, libraries, flags)
+├── sdkconfig.defaults    # ESP-IDF SDK settings
+├── partitions.csv        # Flash layout (the Arduino one)
+├── CMakeLists.txt        # ESP-IDF project
 ├── src/
-│   ├── main.cpp          # setup() y loop()
-│   ├── config.h          # Pines, orientaciones e intervalo de lectura
-│   ├── mpu6050.*         # Lectura, calibración y filtro del IMU
-│   ├── orientation.*     # Clasificación y estabilización de la orientación
-│   ├── fingers.*         # Lectura de flex sensors y disparo de palabras
-│   ├── audio_player.*    # Reproducción I2S y tabla de palabras
-│   ├── ble_service.*     # Notificaciones BLE
-│   ├── battery.*         # Nivel de la LiPo
-│   └── audio/            # wav_*.h: audios WAV embebidos en flash (arrays PROGMEM)
-├── audios_mp3/           # Audios originales en MP3 (voz TTS)
-├── scripts/              # generar_audios.py: MP3 -> wav_*.h
-├── test/                 # Sketches de prueba (setup/loop, vuelcan valores por Serial)
-│   ├── test_flex/        # Lectura de un flex sensor (GPIO0)
-│   └── test_flex_3/      # Lectura CSV de los 3 flex sensores
-└── schematics/           # Esquemáticos y proyectos Fritzing
+│   ├── main.cpp          # setup() and loop()
+│   ├── config.h          # Pins, orientations and read interval
+│   ├── mpu6050.*         # IMU reading, calibration and filter
+│   ├── orientation.*     # Orientation classification and stabilization
+│   ├── fingers.*         # Flex sensor reading and word triggering
+│   ├── audio_player.*    # I2S playback and word table
+│   ├── ble_service.*     # BLE notifications
+│   ├── battery.*         # LiPo level
+│   └── audio/            # wav_*.h: WAV audio embedded in flash (PROGMEM arrays)
+├── audios_mp3/           # Source audio in MP3 (TTS voice)
+├── scripts/              # generar_audios.py: builds wav_*.h from the MP3s
+├── test/                 # Test sketches (setup/loop, dump values on Serial)
+│   ├── test_flex/        # Reads one flex sensor (GPIO0)
+│   └── test_flex_3/      # CSV readout of the 3 flex sensors
+└── schematics/           # Schematics and Fritzing projects
 ```
 
 ## Firmware
 
-- **Plataforma:** PlatformIO, `espressif32`, Arduino 2.0.17 como componente de ESP-IDF 4.4.7, placa `esp32-c3-devkitm-1`. La primera compilación descarga ESP-IDF y tarda varios minutos. Tras cambiar `sdkconfig.defaults`, borra `sdkconfig.esp32-c3-devkitm-1` para que se regenere.
-- **Librerías:** `earlephilhower/ESP8266Audio @ 2.0.0` (reproducción WAV por I2S) y `h2zero/NimBLE-Arduino @ ^1.4.3` (BLE).
-- **Flags:** `ARDUINO_USB_MODE=1` y `ARDUINO_USB_CDC_ON_BOOT=1` para que `Serial` funcione por el USB nativo del C3.
-- **Serial:** 115200 baudios.
+- **Platform:** PlatformIO, `espressif32`, Arduino 2.0.17 as an ESP-IDF 4.4.7 component, board `esp32-c3-devkitm-1`. The first build downloads ESP-IDF and takes several minutes. After changing `sdkconfig.defaults`, delete `sdkconfig.esp32-c3-devkitm-1` so it is regenerated.
+- **Libraries:** `earlephilhower/ESP8266Audio @ 2.0.0` (WAV playback over I2S) and `h2zero/NimBLE-Arduino @ ^1.4.3` (BLE).
+- **Flags:** `ARDUINO_USB_MODE=1` and `ARDUINO_USB_CDC_ON_BOOT=1` so that `Serial` works over the C3's native USB.
+- **Serial:** 115200 baud.
 
-### Arranque (`setup`)
+### Startup (`setup`)
 
-1. Despierta el MPU6050 (`PWR_MGMT_1 = 0`). Si no responde por I2C se avisa por Serial y el arranque continúa sin orientación.
-2. **Calibra**: promedia 200 lecturas en reposo y calcula offsets. Hay que **arrancar con la mano plana y quieta** (eje X alineado con la gravedad, ~16384 LSB): esa pose es la referencia de 0°.
-3. Siembra el filtro EMA con una lectura real.
-4. Inicializa I2S (buffer DMA de 32 bloques, ganancia 2.0).
-5. Arranca BLE y empieza a anunciarse como `HandBridge`.
+1. Wakes the MPU6050 with the temperature sensor off and the gyroscope in standby. If it does not answer over I2C, a warning is printed on Serial and startup continues without orientation.
+2. **Calibrates**: averages 200 readings at rest and computes offsets. The glove must **start with the hand flat and still** (X axis aligned with gravity, about 16384 LSB): that pose is the 0° reference.
+3. Seeds the EMA filter with a real reading.
+4. Initializes I2S (32-block DMA buffer, gain 1.2).
+5. Starts BLE and advertises as `HandBridge`.
 
-Antes del paso 1 se baja la CPU a 80 MHz y se configuran los pines de los flex sensors.
+Before step 1 the CPU is lowered to 80 MHz and the flex sensor pins are configured.
 
-### Bajo consumo
+### Low power
 
-- CPU a 80 MHz, el mínimo con el que funciona BLE.
-- Sin audio, `loop()` duerme hasta la siguiente lectura (cada 50 ms).
-- Giroscopio y sensor de temperatura del MPU6050 apagados.
-- El driver I2S solo está instalado mientras suena una palabra (lo hace ESP8266Audio).
+- CPU at 80 MHz, the minimum at which BLE works.
+- With no audio, `loop()` sleeps until the next reading (every 50 ms).
+- MPU6050 gyroscope and temperature sensor off.
+- The I2S driver is only installed while a word plays (ESP8266Audio does this).
+- BLE modem sleep: the radio turns off between events.
 
-- Modem sleep de BLE: la radio se apaga entre eventos.
+The prebuilt Arduino SDK ships with modem sleep disabled, so Arduino is built as an ESP-IDF component and the configuration lives in [sdkconfig.defaults](sdkconfig.defaults). Light sleep (`CONFIG_PM_ENABLE`) remains disabled.
 
-El SDK precompilado de Arduino trae el modem sleep desactivado, así que Arduino se compila como componente de ESP-IDF y la configuración va en [sdkconfig.defaults](sdkconfig.defaults). El light sleep (`CONFIG_PM_ENABLE`) sigue desactivado.
+### IMU failures
 
-### Fallos del IMU
+Every I2C transaction with the MPU6050 is checked (ACK and 6 bytes received). If it fails, because the glove booted without the sensor or a wire is loose:
 
-Cada transacción I2C con el MPU6050 se comprueba (ACK y 6 bytes recibidos). Si falla, por arranque sin sensor o por un cable suelto:
+- A warning is printed on Serial once per failure.
+- The stable orientation is dropped and none is classified or published, so no words are said either.
+- Every 2 s the firmware tries to wake the sensor again. On recovery it prints `MPU6050: recuperado.` and the orientation returns once a new one stabilizes. If it had never calibrated, it calibrates then: keep the hand flat and still.
 
-- Se imprime un aviso por Serial una sola vez por fallo.
-- Se olvida la orientación estable y no se clasifica ni se publica ninguna, así que tampoco se dicen palabras.
-- Cada 2 s se reintenta despertar el sensor. Al recuperarse se imprime `MPU6050: recuperado.` y la orientación vuelve cuando se estabiliza otra. Si nunca llegó a calibrar, calibra entonces: hay que tener la mano plana y quieta.
+The web app keeps the last orientation received, because the protocol has no message for "no orientation".
 
-La web conserva la última orientación recibida, porque el protocolo no tiene mensaje para "sin orientación".
+### Audio
 
-### Audios
-
-Los 12 audios (voz TTS, WAV mono 16 bit, 16 kHz) están embebidos en flash como arrays `PROGMEM` en [src/audio/](src/audio/) (~0,4 MB en total), sin SD ni filesystem. Los originales están en [audios_mp3/](audios_mp3/). 
-Los `wav_*.h` se generan con [scripts/generar_audios.py](scripts/generar_audios.py) (Python 3 y `ffmpeg` en el PATH):
+The 12 clips (TTS voice, mono 16-bit 16 kHz WAV) are embedded in flash as `PROGMEM` arrays in [src/audio/](src/audio/) (about 0.4 MB in total), with no SD card or filesystem. The sources are in [audios_mp3/](audios_mp3/).
+The `wav_*.h` files are generated by [scripts/generar_audios.py](scripts/generar_audios.py) (Python 3 and `ffmpeg` on the PATH):
 
 ```
 python hardware/scripts/generar_audios.py
 ```
 
-Convierte todos los MP3 de `audios_mp3/` y sobrescribe sus cabeceras. El nombre sale del MP3, en minúsculas y sin tildes: `Baño.mp3` genera `wav_bano.h`, con `WAV_BANO[]` y `WAV_BANO_len`. Otra versión de `ffmpeg` puede cambiar algunos bytes aunque el audio sea el mismo.
+It converts every MP3 in `audios_mp3/` and overwrites its header. The name comes from the MP3, lowercased and without accents: `Baño.mp3` produces `wav_bano.h`, with `WAV_BANO[]` and `WAV_BANO_len`. A different `ffmpeg` version may change a few bytes even if the audio is the same.
 
-Para cambiar el audio de una palabra basta con sustituir su MP3 y ejecutar el script. Para añadir o renombrar una palabra hay que actualizar además los `#include` y las tablas `AUDIOS`, `AUDIOS_LEN` y `PALABRAS` de [src/audio_player.cpp](src/audio_player.cpp), y la tabla `WORDS` de la web.
+To change the audio of a word, replace its MP3 and run the script. To add or rename a word, also update the `#include` lines and the `AUDIOS`, `AUDIOS_LEN` and `PALABRAS` tables in [src/audio_player.cpp](src/audio_player.cpp), and the `WORDS` table in the web app.
 
-### Compilar y flashear
+### Build and flash
 
 ```
 cd hardware
-pio run                  # compilar
-pio run -t upload        # flashear
-pio device monitor       # monitor serie (115200)
+pio run                  # build
+pio run -t upload        # flash
+pio device monitor       # serial monitor (115200)
 ```
 
-### Calibración de los dedos
+### Finger calibration
 
-Cada flex sensor tiene su propio umbral. Para calibrarlos, pulsa **Calibrar dedos** en la [web](../web/README.md) conectada por Bluetooth, o envía la letra `c` por el monitor serie (`pio device monitor`) con el guante conectado por USB:
+Each flex sensor has its own threshold. To calibrate them, press **Calibrar dedos** in the [web app](../web/README.md) connected over Bluetooth, or send the letter `c` on the serial monitor (`pio device monitor`) with the glove connected over USB:
 
-1. Extiende los tres dedos durante 3 s y mantenlos 2 s mientras mide el reposo.
-2. Flexiona los tres al máximo durante 3 s y mantenlos 2 s mientras mide la flexión.
-3. Por cada dedo se informa reposo, flexión y umbral, por Serial y por BLE. El umbral queda al 60 % del rango entre reposo y flexión.
+1. Extend all three fingers for 3 s and hold them for 2 s while the rest position is measured.
+2. Bend all three as far as they go for 3 s and hold them for 2 s while the bend is measured.
+3. Rest, bend and threshold are reported for each finger, on Serial and over BLE. The threshold is set at 60 % of the range between rest and bend.
 
-Los umbrales se guardan en la flash (NVS, espacio `dedos`) y sobreviven a los reinicios. Si la diferencia entre reposo y flexión de un dedo es menor de 300, ese dedo conserva su umbral anterior y se avisa por Serial. Mientras dura la calibración el guante no lee sensores ni dice palabras. Al terminar, los dedos que sigan flexionados no dicen palabra hasta soltarlos.
+Thresholds are stored in flash (NVS, namespace `dedos`) and survive reboots. If the difference between rest and bend of a finger is under 300, that finger keeps its previous threshold and a warning is printed on Serial. During calibration the glove reads no sensors and says no words. When it ends, fingers that are still bent say nothing until released.
 
 ### Tests
 
-Cada subcarpeta de `test/` es un sketch de calibración/depuración que imprime lecturas de los flex sensors por Serial (`test_flex_3` en CSV `indice,medio,pulgar`). Para ejecutarlo:
+Each subfolder of `test/` is a calibration and debugging sketch that prints flex sensor readings on Serial (`test_flex_3` as `indice,medio,pulgar` CSV). To run it:
 
 ```
 pio test -e esp32-c3-devkitm-1
 pio device monitor
 ```
 
-Ver [test/README.md](test/README.md).
+See [test/README.md](test/README.md).
 
-## Limitaciones conocidas
+## Known limitations
 
-- Umbrales de orientación (±10° vertical, -35° lateral) fijados a mano. Los de los flex sensors se calibran por dedo, pero no hay forma de borrar la calibración guardada salvo recalibrar o borrar la flash.
-- Por BLE solo se recibe la orden de calibrar, sin autenticación (ver [protocolo](../docs/gesture-protocol.md)). Con un cliente BLE conectado el altavoz del guante calla y habla la web; al desconectarse vuelve a sonar.
-- El chip no entra en light sleep (ver [Bajo consumo](#bajo-consumo)).
+- Orientation thresholds (±10° vertical, -35° lateral) are set by hand. Flex sensor thresholds are calibrated per finger, but the only way to clear a stored calibration is to recalibrate or erase the flash.
+- The only thing received over BLE is the calibration order, with no authentication (see the [protocol](../docs/gesture-protocol.md)). While a BLE client is connected the glove's speaker stays quiet and the web app speaks; on disconnect the speaker works again.
+- The chip does not enter light sleep (see [Low power](#low-power)).
 
 ## TODO
 
-- [x] Confirmar valor de las resistencias de los flex sensors y actualizar la tabla de partes
-- [x] Calibrar rangos ADC de cada flex sensor (en vez de un umbral fijo)
-- [x] Quitar `delay(500)` y hacer la reproducción de audio no bloqueante
-- [x] BLE según [../docs/gesture-protocol.md](../docs/gesture-protocol.md)
-- [x] Altavoz del guante silenciado mientras haya un cliente BLE conectado
-- [x] Alimentación por batería (LiPo + cargador) y reporte de nivel
-- [x] Añadir el script de generación de `wav_*.h` al repo
-- [x] Actualizar [test/README.md](test/README.md)
-- [x] Unificar el orden de pines índice/medio entre `test_flex_3` y `config.h`
+- [x] Confirm the flex sensor resistor value and update the parts table
+- [x] Calibrate the ADC range of each flex sensor (instead of a fixed threshold)
+- [x] Remove `delay(500)` and make audio playback non-blocking
+- [x] BLE as described in [../docs/gesture-protocol.md](../docs/gesture-protocol.md)
+- [x] Glove speaker muted while a BLE client is connected
+- [x] Battery power (LiPo and charger) and level reporting
+- [x] Add the `wav_*.h` generation script to the repo
+- [x] Update [test/README.md](test/README.md)
+- [x] Unify the index and middle pin order between `test_flex_3` and `config.h`

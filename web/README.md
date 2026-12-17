@@ -1,5 +1,7 @@
 # HandBridge: Web
 
+**English** | [Español](README.es.md)
+
 React frontend that connects to the glove from the browser, shows each word and speaks it. See the [BLE protocol](../docs/gesture-protocol.md).
 
 ## Frontend

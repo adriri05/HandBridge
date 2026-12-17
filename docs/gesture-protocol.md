@@ -1,62 +1,64 @@
-# Protocolo BLE del guante
+# Glove BLE protocol
 
-El guante (ESP32-C3, NimBLE) actúa como periférico BLE: envía palabras, orientación, el nivel de batería y el progreso de la calibración, y solo recibe la orden de calibrar. La web (Web Bluetooth) es el cliente.
+**English** | [Español](gesture-protocol.es.md)
 
-## Dispositivo
+The glove (ESP32-C3, NimBLE) acts as a BLE peripheral: it sends words, orientation, battery level and calibration progress, and only receives the order to calibrate. The web app (Web Bluetooth) is the client.
 
-| Campo | Valor |
+## Device
+
+| Field | Value |
 |---|---|
-| Nombre | `HandBridge` |
+| Name | `HandBridge` |
 | Service UUID | `b1a5e000-4f6c-4c1e-9a3b-0d7f5c2e8a11` |
 | Characteristic UUID | `b1a5e001-4f6c-4c1e-9a3b-0d7f5c2e8a11` |
-| Propiedades | `NOTIFY` y `WRITE` (sin lectura) |
+| Properties | `NOTIFY` and `WRITE` (no read) |
 
-El service UUID va en el paquete de advertising; el nombre, en la scan response. Si el cliente se desconecta, el guante vuelve a anunciarse solo.
+The service UUID goes in the advertising packet; the name, in the scan response. If the client disconnects, the glove starts advertising again on its own.
 
-## Mensajes del guante
+## Messages from the glove
 
-Texto UTF-8, formato `<tipo>:<valor>`, máx. 20 bytes (MTU por defecto).
+UTF-8 text, `<type>:<value>` format, 20 bytes max (default MTU). Words, orientations and calibration steps are sent in Spanish, exactly as written below.
 
-| Mensaje | Cuándo se envía | Valores |
+| Message | When it is sent | Values |
 |---|---|---|
-| `W:<palabra>` | Un dedo se mantiene flexionado 1 s | `Si Calor Hola Vale Medialab Gracias No Frio Adios Beber Baño Comer` |
-| `O:<orientacion>` | La orientación se mantiene estable (1 s; Plana 1,8 s) | `Arriba Plana Abajo Lateral` |
-| `C:<paso>` | Avanza la calibración | `extender midiendo flexionar fin` |
-| `R:<dedo>,<reposo>,<flexion>,<umbral>,<ok>` | Resultado de un dedo, antes de `C:fin` | `dedo`: 0 índice, 1 medio, 2 pulgar. Lecturas ADC 0-4095. `ok`: 1 calibrado, 0 rango insuficiente (`umbral` es el que se conserva) |
-| `B:<porcentaje>` | Cada 5 s, salvo mientras suena el altavoz o se calibra. Solo con el divisor de batería montado (`BATERIA_CONECTADA`) | `0` a `100`, en pasos de 5. Estimado por la tensión |
+| `W:<word>` | A finger is held bent for 1 s | `Si Calor Hola Vale Medialab Gracias No Frio Adios Beber Baño Comer` |
+| `O:<orientation>` | The orientation stays stable (1 s; `Plana` 1.8 s) | `Arriba` (up), `Plana` (flat), `Abajo` (down), `Lateral` (sideways) |
+| `C:<step>` | Calibration advances | `extender` (extend), `midiendo` (measuring), `flexionar` (bend), `fin` (end) |
+| `R:<finger>,<rest>,<bend>,<threshold>,<ok>` | Result for one finger, before `C:fin` | `finger`: 0 index, 1 middle, 2 thumb. ADC readings 0 to 4095. `ok`: 1 calibrated, 0 not enough range (`threshold` is the one that is kept) |
+| `B:<percentage>` | Every 5 s, except while the speaker plays or during calibration. Only with the battery divider mounted (`BATERIA_CONECTADA`) | `0` to `100`, in steps of 5. Estimated from voltage |
 
-Al conectarse un cliente nuevo, el guante le reenvía la última `O:` publicada.
+When a new client connects, the glove sends it the last published `O:` again.
 
-`W:` significa "di esta palabra"; `O:` es solo estado para la UI. La palabra identifica la casilla de la tabla: la web puede mostrar y decir un texto elegido por el usuario en su lugar.
+`W:` means "say this word"; `O:` is only state for the UI. The word identifies the cell in the table: the web app may show and say a text chosen by the user instead.
 
-## Orden de calibrar
+## Calibration order
 
-El cliente escribe `C:start` en la característica (escritura con respuesta). Cualquier otro valor se ignora. Es la misma calibración que lanza `c` por el monitor serie, y también se informa por BLE si se lanza así.
+The client writes `C:start` to the characteristic (write with response). Any other value is ignored. It is the same calibration that `c` starts on the serial monitor, and it is also reported over BLE when started that way.
 
-| Tiempo | Mensaje | El usuario |
+| Time | Message | The user |
 |---|---|---|
-| 0 s | `C:extender` | Extiende los tres dedos |
-| 3 s | `C:midiendo` | Los mantiene |
-| 5 s | `C:flexionar` | Flexiona los tres al máximo |
-| 8 s | `C:midiendo` | Los mantiene |
-| 10 s | 3 × `R:`, `C:fin` | Suelta |
+| 0 s | `C:extender` | Extends all three fingers |
+| 3 s | `C:midiendo` | Holds them |
+| 5 s | `C:flexionar` | Bends all three as far as they go |
+| 8 s | `C:midiendo` | Holds them |
+| 10 s | 3 × `R:`, `C:fin` | Releases |
 
-Mientras dura, el guante no lee sensores ni envía `W:` u `O:`, e ignora otras órdenes. Los dedos que sigan flexionados al terminar no dicen palabra hasta soltarlos. Los umbrales se guardan en la flash del guante.
+While it runs, the glove reads no sensors, sends no `W:` or `O:`, and ignores other orders. Fingers still bent at the end say nothing until released. Thresholds are stored in the glove's flash.
 
-La escritura no tiene autenticación: cualquier cliente conectado puede lanzar la calibración. Se acepta porque solo cambia los umbrales y se corrige calibrando de nuevo.
+Writes are not authenticated: any connected client can start the calibration. This is accepted because it only changes the thresholds and is fixed by calibrating again.
 
-## Tabla de palabras
+## Word table
 
-| Orientación | Índice | Medio | Pulgar |
+| Orientation | Index | Middle | Thumb |
 |---|---|---|---|
-| Arriba | Si | Calor | Hola |
-| Plana | Vale | Medialab | Gracias |
-| Abajo | No | Frio | Adios |
-| Lateral | Beber | Baño | Comer |
+| `Arriba` (up) | Si | Calor | Hola |
+| `Plana` (flat) | Vale | Medialab | Gracias |
+| `Abajo` (down) | No | Frio | Adios |
+| `Lateral` (sideways) | Beber | Baño | Comer |
 
-## Fuentes
+## Sources
 
-- Firmware: `hardware/src/ble_service.cpp` (UUIDs, envío y recepción), `hardware/src/fingers.cpp` (`calibrarDedos`), `hardware/src/battery.cpp` (nivel) y `hardware/src/audio_player.cpp` (tabla `PALABRAS`)
-- Web: `web/frontend/src/lib/protocol.js` (UUIDs, orden y parser) y `web/frontend/src/lib/calibration.js` (estado de la calibración), con tests
+- Firmware: `hardware/src/ble_service.cpp` (UUIDs, sending and receiving), `hardware/src/fingers.cpp` (`calibrarDedos`), `hardware/src/battery.cpp` (level) and `hardware/src/audio_player.cpp` (`PALABRAS` table)
+- Web app: `web/frontend/src/lib/protocol.js` (UUIDs, order and parser) and `web/frontend/src/lib/calibration.js` (calibration state), with tests
 
-Si se cambian los UUIDs o las palabras hay que hacerlo en firmware y web.
+Changing the UUIDs or the words means changing both firmware and web app.

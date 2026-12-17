@@ -1,15 +1,17 @@
 # Test
 
-Sketches de depuración (`setup`/`loop`, no son tests unitarios). Imprimen lecturas de los flex sensors por Serial a 115200 baudios.
+**English** | [Español](README.es.md)
 
-| Carpeta | Salida |
+Debugging sketches (`setup`/`loop`, not unit tests). They print flex sensor readings on Serial at 115200 baud.
+
+| Folder | Output |
 |---|---|
-| `test_flex/` | Un sensor en GPIO0 |
-| `test_flex_3/` | CSV `indice,medio,pulgar` |
+| `test_flex/` | One sensor on GPIO0 |
+| `test_flex_3/` | `indice,medio,pulgar` CSV (index, middle, thumb) |
 
-`test_flex_3` usa los mismos pines que el firmware ([../src/config.h](../src/config.h)): índice GPIO1, medio GPIO0, pulgar GPIO2.
+`test_flex_3` uses the same pins as the firmware ([../src/config.h](../src/config.h)): index GPIO1, middle GPIO0, thumb GPIO2.
 
-Ejecutar:
+Run:
 
 ```
 pio test -e esp32-c3-devkitm-1
