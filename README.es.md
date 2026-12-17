@@ -11,6 +11,21 @@ Guante comunicador. La orientación de la mano y el dedo que se flexiona eligen 
 
 Primera versión (v1.0), alimentada por USB, sin el sistema de batería. [Vídeo completo con sonido](docs/media/demo-v1-0.mp4) (59 s, 23 MB).
 
+## Índice
+
+- [Cómo se usa](#cómo-se-usa)
+- [Cómo funciona](#cómo-funciona)
+- [La aplicación web](#la-aplicación-web)
+- [Hardware](#hardware)
+- [Puesta en marcha](#puesta-en-marcha)
+- [Consumo y autonomía](#consumo-y-autonomía)
+- [Problemas resueltos](#problemas-resueltos)
+- [Limitaciones](#limitaciones)
+- [Estado](#estado)
+- [Documentación](#documentación)
+- [Créditos](#créditos)
+- [Licencia](#licencia)
+
 ## Cómo se usa
 
 1. Enciende el guante con la mano plana y quieta. Esa postura es la referencia de 0°.
@@ -186,3 +201,11 @@ Pendiente:
 ## Créditos
 
 Voces Piper: Davefx (CC0), Claude (Apache 2.0), Ald (Unlicense) y Sharvard (The Sharvard Corpus, CC BY 3.0). El fonemizador espeak-ng es GPL-3.0.
+
+## Licencia
+
+Copyright (C) 2026 aadri05
+
+HandBridge es software libre bajo la [Licencia Pública General de GNU v3.0](LICENSE) o posterior. Puedes usarlo, modificarlo y compartirlo; si distribuyes una versión modificada, debes publicar su código bajo la misma licencia. Se ofrece sin garantía.
+
+Las librerías de terceros, las voces y los datasheets de [hardware/schematics/components/](hardware/schematics/components/README.es.md) conservan sus propias licencias y derechos.

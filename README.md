@@ -11,6 +11,21 @@ A communication glove. Hand orientation and the bent finger pick one of 12 words
 
 First version (v1.0), powered over USB, without the battery system. [Full video with sound](docs/media/demo-v1-0.mp4) (59 s, 23 MB).
 
+## Contents
+
+- [How to use it](#how-to-use-it)
+- [How it works](#how-it-works)
+- [The web app](#the-web-app)
+- [Hardware](#hardware)
+- [Getting started](#getting-started)
+- [Power consumption and battery life](#power-consumption-and-battery-life)
+- [Problems solved](#problems-solved)
+- [Limitations](#limitations)
+- [Status](#status)
+- [Documentation](#documentation)
+- [Credits](#credits)
+- [License](#license)
+
 ## How to use it
 
 1. Turn the glove on with your hand flat and still. That pose is the 0° reference.
@@ -186,3 +201,11 @@ To do:
 ## Credits
 
 Piper voices: Davefx (CC0), Claude (Apache 2.0), Ald (Unlicense) and Sharvard (The Sharvard Corpus, CC BY 3.0). The espeak-ng phonemizer is GPL-3.0.
+
+## License
+
+Copyright (C) 2026 aadri05
+
+HandBridge is free software under the [GNU General Public License v3.0](LICENSE) or later. You can use, modify and share it; if you distribute a modified version, you must publish its source under the same license. It comes with no warranty.
+
+Third-party libraries, voices and the datasheets in [hardware/schematics/components/](hardware/schematics/components/README.md) keep their own licenses and rights.
