@@ -23,6 +23,12 @@ npm test          # protocol, calibration and word tests (Vitest)
 npm run build
 ```
 
+The app is served under `/HandBridge/`, locally too: open the URL Vite prints.
+
+### Deploy
+
+Every push to `main` that changes `web/` runs the tests, builds and publishes to <https://adriri05.github.io/HandBridge/> (`.github/workflows/pages.yml`). If the repository is renamed, change `base` in `vite.config.js`.
+
 ### PWA
 
 The app can be installed and opens without a network connection after the first visit. `public/manifest.webmanifest` holds the name and icons, and `public/sw.js` caches the files. The service worker is registered only in production builds:
