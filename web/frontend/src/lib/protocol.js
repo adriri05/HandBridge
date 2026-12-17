@@ -7,7 +7,11 @@ export const DEVICE_NAME = "HandBridge";
 export const CALIBRATE_COMMAND = "C:start";
 
 export const ORIENTATIONS = ["Arriba", "Plana", "Abajo", "Lateral"];
-export const FINGERS = ["Índice", "Medio", "Pulgar"];
+export const FINGERS = ["Índice", "Corazón", "Pulgar"];
+
+// Screen order (Pulgar, Índice, Corazón), as indexes into FINGERS.
+// FINGERS and WORDS keep the glove's sensor order.
+export const FINGER_ORDER = [2, 0, 1];
 
 // Rows: orientation, columns: finger (same order as FINGERS).
 export const WORDS = {

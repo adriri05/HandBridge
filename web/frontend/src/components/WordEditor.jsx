@@ -1,4 +1,4 @@
-import { ORIENTATIONS, FINGERS, WORDS } from "../lib/protocol.js";
+import { ORIENTATIONS, FINGERS, FINGER_ORDER, WORDS } from "../lib/protocol.js";
 import { MAX_LENGTH } from "../lib/words.js";
 
 export default function WordEditor({ words, setWord, resetWords }) {
@@ -10,7 +10,7 @@ export default function WordEditor({ words, setWord, resetWords }) {
         {ORIENTATIONS.map((o) => (
           <fieldset key={o} className="words">
             <legend>Mano: {o.toLowerCase()}</legend>
-            {WORDS[o].map((w, i) => (
+            {FINGER_ORDER.map((i) => [i, WORDS[o][i]]).map(([i, w]) => (
               <label key={w} className="field">
                 {FINGERS[i]}
                 <input

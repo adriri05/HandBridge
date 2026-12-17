@@ -1,4 +1,4 @@
-import { ORIENTATIONS, FINGERS, WORDS } from "../lib/protocol.js";
+import { ORIENTATIONS, FINGERS, FINGER_ORDER, WORDS } from "../lib/protocol.js";
 import { textFor } from "../lib/words.js";
 
 // Orientation x finger table. Highlights current orientation row and last word.
@@ -11,8 +11,8 @@ export default function WordGrid({ words, orientation, lastWord, onPick }) {
         <thead>
           <tr>
             <th scope="col">Mano</th>
-            {FINGERS.map((f) => (
-              <th key={f} scope="col">{f}</th>
+            {FINGER_ORDER.map((i) => (
+              <th key={i} scope="col">{FINGERS[i]}</th>
             ))}
           </tr>
         </thead>
@@ -20,7 +20,8 @@ export default function WordGrid({ words, orientation, lastWord, onPick }) {
           {ORIENTATIONS.map((o) => (
             <tr key={o} className={o === orientation ? "active-row" : ""} aria-current={o === orientation ? "true" : undefined}>
               <th scope="row">{o}</th>
-              {WORDS[o].map((w) => {
+              {FINGER_ORDER.map((i) => {
+                const w = WORDS[o][i];
                 const active = lastWord?.word === w;
                 return (
                   <td key={w} className={active ? "active-cell" : ""} aria-current={active ? "true" : undefined}>

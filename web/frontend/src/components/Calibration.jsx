@@ -1,4 +1,4 @@
-import { FINGERS } from "../lib/protocol.js";
+import { FINGERS, FINGER_ORDER } from "../lib/protocol.js";
 
 const STEPS = {
   extender: "Extiende los tres dedos",
@@ -35,7 +35,7 @@ export default function Calibration({ calibration, calibrate }) {
               </tr>
             </thead>
             <tbody>
-              {results.map((r) => (
+              {[...results].sort((a, b) => FINGER_ORDER.indexOf(a.finger) - FINGER_ORDER.indexOf(b.finger)).map((r) => (
                 <tr key={r.finger}>
                   <th scope="row">{FINGERS[r.finger]}</th>
                   <td>{r.rest}</td>
